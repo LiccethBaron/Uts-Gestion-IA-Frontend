@@ -5,15 +5,24 @@ import { env } from '../config/env';
  * Manejo centralizado de tokens JWT, headers institucionales, FormData y excepciones.
  */
 
+const GENERIC_VALIDATION_MESSAGE = 'Error de validación en la solicitud';
+
 export class ApiError extends Error {
   public status: number;
   public details?: unknown;
+  public fieldErrors: Record<string, string>;
 
-  constructor(message: string, status: number, details?: unknown) {
+  constructor(
+    message: string,
+    status: number,
+    details?: unknown,
+    fieldErrors: Record<string, string> = {}
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.details = details;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -24,6 +33,26 @@ export interface RequestOptions extends RequestInit {
 
 type MutationRequestOptions = Omit<RequestOptions, 'method' | 'body'>;
 type GetRequestOptions = Omit<RequestOptions, 'method' | 'params' | 'body'>;
+
+interface ErrorBody {
+  message?: string;
+  error?: string;
+  details?: unknown;
+}
+
+function extractFieldErrors(details: unknown): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!Array.isArray(details)) return result;
+  for (const item of details) {
+    if (item && typeof item === 'object') {
+      const { field, message } = item as { field?: unknown; message?: unknown };
+      if (typeof field === 'string' && typeof message === 'string' && !(field in result)) {
+        result[field] = message;
+      }
+    }
+  }
+  return result;
+}
 
 class ApiClient {
   private getAuthToken(): string | null {
@@ -83,22 +112,36 @@ class ApiClient {
       if (!response.ok) {
         let errorMessage = `Error HTTP ${response.status}: ${response.statusText}`;
         let details: unknown = null;
+        let fieldErrors: Record<string, string> = {};
 
         try {
-          const errorJson = await response.json();
+          const errorJson = (await response.json()) as ErrorBody;
           errorMessage = errorJson.message || errorJson.error || errorMessage;
           details = errorJson;
+          fieldErrors = extractFieldErrors(errorJson.details);
+          const firstFieldMessage = Object.values(fieldErrors)[0];
+          if (errorMessage === GENERIC_VALIDATION_MESSAGE && firstFieldMessage) {
+            errorMessage = firstFieldMessage;
+          }
         } catch {
           // No es JSON, usar mensaje estándar
         }
 
-        if (response.status === 401 && typeof window !== 'undefined') {
+        if (
+          response.status === 401 &&
+          typeof window !== 'undefined' &&
+          !endpoint.startsWith('/auth/login')
+        ) {
           localStorage.removeItem('uts_auth_token');
           localStorage.removeItem('uts_auth_user');
           window.dispatchEvent(new Event('uts-auth-change'));
         }
 
-        throw new ApiError(errorMessage, response.status, details);
+        throw new ApiError(errorMessage, response.status, details, fieldErrors);
+      }
+
+      if (response.status === 204) {
+        return {} as T;
       }
 
       return (await response.json()) as T;
@@ -108,7 +151,7 @@ class ApiClient {
         error instanceof DOMException &&
         (error.name === 'TimeoutError' || error.name === 'AbortError')
       ) {
-        throw new ApiError('Tiempo de espera agotado al conectar con el servidor', 408);
+        throw new ApiError('Tiempo de espera agotado al conectar con el servidor.', 408);
       }
       throw new ApiError(
         error instanceof Error ? error.message : 'Error de conexión con el servidor',

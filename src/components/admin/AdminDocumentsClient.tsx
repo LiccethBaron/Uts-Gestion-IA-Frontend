@@ -207,25 +207,24 @@ export function AdminDocumentsClient() {
   const rangeEnd = documents.length === 0 ? 0 : pagination.offset + documents.length;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Cabecera */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Gestión Documental y Metadatos (RF-07, RF-15, RF-16)
+          <h1 className="text-2xl font-extrabold text-[#121513] tracking-tight">
+            Documentos
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            Administra el catálogo institucional, previsualiza metadatos, actualiza archivos y
-            gestiona eliminaciones sincronizadas con Dropbox.
+          <p className="mt-1 text-xs text-slate-600">
+            Catálogo documental, metadatos institucionales y sincronización con Dropbox.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/admin/explorer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4DACF] bg-white px-3.5 py-2 text-xs font-semibold text-[#121513] shadow-xs hover:border-[#C3D730] hover:bg-[#FAFBF8] transition"
           >
-            <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 text-[#006837]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -240,7 +239,7 @@ export function AdminDocumentsClient() {
             type="button"
             disabled={isLoadingFolders || isRefreshingFolders}
             onClick={() => void handleRefreshFolders()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4DACF] bg-white px-3.5 py-2 text-xs font-semibold text-[#121513] shadow-xs hover:border-[#C3D730] hover:bg-[#FAFBF8] disabled:opacity-50 transition"
           >
             <svg
               className={`w-4 h-4 ${isRefreshingFolders ? 'animate-spin' : ''}`}
@@ -263,7 +262,7 @@ export function AdminDocumentsClient() {
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 transition"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#B2C622] bg-[#C3D730] px-3.5 py-2 text-xs font-bold text-[#121513] shadow-xs hover:bg-[#B2C622] transition"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -284,7 +283,7 @@ export function AdminDocumentsClient() {
           role={feedback.type === 'error' ? 'alert' : 'status'}
           className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-xs ${
             feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              ? 'border-[#D2DF72] bg-[#F4F8D3] text-[#121513]'
               : 'border-red-200 bg-red-50 text-red-800'
           }`}
         >
@@ -547,7 +546,7 @@ export function AdminDocumentsClient() {
       )}
 
       {/* Tabla conectada a GET /api/documents */}
-      <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E2E7DC] bg-white shadow-xs overflow-hidden">
         {/* Barra superior de resumen */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600">
           <div className="flex items-center gap-2">
@@ -592,13 +591,13 @@ export function AdminDocumentsClient() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-600">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-700 font-semibold">
+            <thead className="border-b border-[#E2E7DC] bg-[#F6F8F3] text-[#121513] font-semibold">
               <tr>
                 <th className="py-3 px-4">Código / Nombre</th>
                 <th className="py-3 px-4">Formato / Tipo</th>
                 <th className="py-3 px-4">Carpeta Madre</th>
                 <th className="py-3 px-4">Año</th>
-                <th className="py-3 px-4">Lectura / IA</th>
+                <th className="py-3 px-4">Estado</th>
                 <th className="py-3 px-4 text-right">Acciones</th>
               </tr>
             </thead>
@@ -752,6 +751,57 @@ export function AdminDocumentsClient() {
                   );
                 })
               )}
+              {documents.map((doc) => (
+                <tr key={doc.id} className="hover:bg-[#FAFBF8] transition-colors">
+                  <td className="py-3 px-4">
+                    <span className="font-mono text-[11px] font-bold text-[#006837]">
+                      {doc.codigo}
+                    </span>
+                    <p className="text-[#121513] font-semibold mt-0.5">{doc.nombre}</p>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span className="uppercase font-bold text-[10px] px-1.5 py-0.5 rounded bg-[#F0F2EC] text-[#121513]">
+                      {doc.formato}
+                    </span>
+                    <span className="block text-[11px] text-slate-500 mt-0.5">{doc.tipo}</span>
+                  </td>
+                  <td className="py-3 px-4 text-[11px] text-slate-700">{doc.carpetaMadre}</td>
+                  <td className="py-3 px-4 text-[11px] font-medium">{doc.anio}</td>
+                  <td className="py-3 px-4">
+                    {doc.estaExcluido ? (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                        Excluido de búsqueda
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F4F8D3] text-[#006837] border border-[#D2DF72]">
+                        Visible al público
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3 px-4 text-right">
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingDoc(doc)}
+                        className="px-2.5 py-1 rounded-md text-[11px] font-semibold border border-[#D4DACF] bg-white text-[#121513] hover:border-[#C3D730] hover:bg-[#FAFBF8] transition"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingDoc(doc)}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition ${
+                          doc.estaExcluido
+                            ? 'border-[#B2C622] bg-[#F4F8D3] text-[#006837] hover:bg-[#EAF1BD]'
+                            : 'border-amber-300 text-amber-800 hover:bg-amber-50'
+                        }`}
+                      >
+                        {doc.estaExcluido ? 'Restaurar' : 'Excluir'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

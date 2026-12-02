@@ -43,14 +43,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               ? 'Describe en lenguaje natural lo que necesitas (ej. "requisitos de grado de tecnología en sistemas")...'
               : 'Busca por palabras exactas, código documental o nombre oficial...'
           }
-          className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-11 pr-24 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs transition focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+          className="w-full rounded-xl border border-[#D4DACF] bg-white py-3.5 pl-11 pr-24 text-sm text-[#121513] placeholder:text-[#878787] shadow-xs transition focus:border-[#006837] focus:outline-none focus:ring-2 focus:ring-[#C3D730]/50"
         />
 
         {/* Indicador de carga o limpiar */}
         <div className="absolute inset-y-0 right-0 flex items-center pr-3 gap-2">
           {isLoading && (
             <svg
-              className="w-5 h-5 animate-spin text-emerald-600"
+              className="w-5 h-5 animate-spin text-[#006837]"
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
@@ -95,26 +95,26 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       {/* Selector de Modo de Búsqueda */}
       <div className="flex items-center justify-between text-xs text-slate-600 px-1">
         <span className="font-medium">Modo de consulta:</span>
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+        <div className="inline-flex rounded-lg border border-[#E2E7DC] bg-[#ECEFE8] p-0.5">
           <button
             type="button"
             onClick={() => onModeChange('semantico')}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition ${
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-semibold transition ${
               mode === 'semantico'
-                ? 'bg-white text-emerald-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#121513] text-[#C3D730] shadow-xs'
+                : 'text-slate-600 hover:text-[#121513]'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#C3D730] animate-pulse" />
             Semántica (IA Vectorial)
           </button>
           <button
             type="button"
             onClick={() => onModeChange('convencional')}
-            className={`rounded-md px-3 py-1 font-medium transition ${
+            className={`rounded-md px-3 py-1 font-semibold transition ${
               mode === 'convencional'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-[#121513] shadow-xs'
+                : 'text-slate-600 hover:text-[#121513]'
             }`}
           >
             Convencional (FTS)

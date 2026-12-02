@@ -3,16 +3,22 @@ import {
   BackendDocumentRecord,
   CreateDocumentPayload,
   CreateFolderPayload,
+  DeleteDocumentOptions,
+  DeleteDocumentResponse,
   DocumentFormat,
   DocumentItem,
+  DocumentsPagination,
   DropboxFolderFileItem,
   FolderItem,
+  ListDocumentsParams,
+  ListDocumentsResponse,
   UpdateDocumentMetadataPayload,
   UpdateFolderPayload,
 } from '../types/document.types';
 
 const UPLOAD_TIMEOUT_MS = 60000;
 const FOLDER_MUTATION_TIMEOUT_MS = 30000;
+const DOCUMENT_MUTATION_TIMEOUT_MS = 30000;
 const VALID_FORMATS: readonly DocumentFormat[] = ['pdf', 'docx', 'xlsx', 'doc', 'xls'];
 
 function normalizeFormat(rawFormat: string): DocumentFormat {
@@ -21,21 +27,29 @@ function normalizeFormat(rawFormat: string): DocumentFormat {
 }
 
 function mapBackendDocumentToItem(raw: BackendDocumentRecord): DocumentItem {
+  const latestReading = raw.documentosLectura?.[0];
   return {
     id: raw.id,
     codigo: raw.codigoDocumental || 'SIN CÓDIGO',
+    codigoDocumental: raw.codigoDocumental,
     nombre: raw.nombre,
     descripcion: raw.descripcion ?? '',
     formato: normalizeFormat(raw.formato),
     tipo: raw.tipo ?? undefined,
-    anio: raw.anio ?? 2026,
+    anio: raw.anio ?? 0,
     rutaCompleta: raw.rutaCompleta,
     carpetaMadre: raw.carpeta?.nombre ?? 'Sin carpeta',
     carpetaId: raw.carpetaId,
+    carpetaRuta: raw.carpeta?.rutaCompleta,
+    carpeta: raw.carpeta,
     dropboxFileId: raw.dropboxFileId,
+    hashContenido: raw.hashContenido,
     estaExcluido: false,
     esVigente: true,
     scoreSimilitud: 1.0,
+    estadoExtraccion: latestReading?.estadoExtraccion,
+    documentosLectura: raw.documentosLectura,
+    totalVectores: raw._count?.documentosVector,
     fechaModificacionDropbox: raw.fechaModificacionDropbox,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
@@ -63,13 +77,105 @@ function buildDocumentFormData(
  */
 export const documentService = {
   /**
+   * Lista documentos administrativos con búsqueda, filtros y paginación (PDG-45).
+   */
+  async getDocuments(
+    params?: ListDocumentsParams,
+    options?: { signal?: AbortSignal }
+  ): Promise<ListDocumentsResponse> {
+    const response = await apiClient.get<{
+      success: boolean;
+      total: number;
+      count: number;
+      pagination: DocumentsPagination;
+      data: BackendDocumentRecord[];
+    }>(
+      '/documents',
+      {
+        q: params?.q?.trim() || undefined,
+        carpetaId: params?.carpetaId || undefined,
+        includeSubfolders: params?.includeSubfolders ? 'true' : undefined,
+        tipo: params?.tipo?.trim() || undefined,
+        formato: params?.formato || undefined,
+        anio: params?.anio,
+        estadoExtraccion: params?.estadoExtraccion || undefined,
+        page: params?.page,
+        limit: params?.limit,
+        offset: params?.offset,
+        sortBy: params?.sortBy,
+        sortOrder: params?.sortOrder,
+      },
+      {
+        signal: options?.signal,
+      }
+    );
+
+    const items = response.data.map(mapBackendDocumentToItem);
+    return {
+      items,
+      total: response.total,
+      count: response.count,
+      pagination: response.pagination,
+    };
+  },
+
+  /**
+   * Obtiene el detalle completo y metadatos de previsualización de un documento (CU03 / PDG-46).
+   */
+  async getDocumentDetail(
+    documentId: string,
+    options?: { signal?: AbortSignal }
+  ): Promise<DocumentItem> {
+    const response = await apiClient.get<{
+      success: boolean;
+      data: BackendDocumentRecord;
+    }>(`/documents/preview/${documentId}`, undefined, {
+      signal: options?.signal,
+    });
+    return mapBackendDocumentToItem(response.data);
+  },
+
+  /**
+   * Alias semántico de `getDocumentDetail` para compatibilidad con vistas de previsualización.
+   */
+  async getDocumentPreview(
+    documentId: string,
+    options?: { signal?: AbortSignal }
+  ): Promise<DocumentItem> {
+    return this.getDocumentDetail(documentId, options);
+  },
+
+  /**
+   * Elimina físicamente un documento en Dropbox y en PostgreSQL con auditoría (PDG-48).
+   */
+  async deleteDocument(
+    documentId: string,
+    options?: DeleteDocumentOptions
+  ): Promise<DeleteDocumentResponse> {
+    const params: Record<string, string | undefined> = {};
+    if (options?.confirmCodigo?.trim()) {
+      params.confirmCodigo = options.confirmCodigo.trim();
+    }
+    if (options?.confirmNombre?.trim()) {
+      params.confirmNombre = options.confirmNombre.trim();
+    }
+
+    return apiClient.delete<DeleteDocumentResponse>(`/documents/${documentId}`, {
+      params: Object.keys(params).length > 0 ? params : undefined,
+      timeoutMs: DOCUMENT_MUTATION_TIMEOUT_MS,
+    });
+  },
+
+  /**
    * Obtiene la URL pre-firmada o endpoint de descarga segura (solo lectura) de Dropbox (CU04, RNF-03).
    */
   async getDownloadUrl(documentId: string): Promise<string> {
-    const response = await apiClient.get<{ success: boolean; downloadUrl: string }>(
-      `/documents/${documentId}/download`
-    );
-    return response.downloadUrl;
+    const response = await apiClient.get<{
+      success: boolean;
+      downloadUrl?: string;
+      data?: { downloadUrl: string; nombre?: string; formato?: string };
+    }>(`/documents/${documentId}/download`);
+    return response.data?.downloadUrl ?? response.downloadUrl ?? '';
   },
 
   /**

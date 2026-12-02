@@ -74,3 +74,52 @@ export function formatLocalizedDate(isoDate?: string): string {
   }
 }
 
+/**
+ * Formatea fechas y horas ISO a formato institucional legible en español.
+ */
+export function formatLocalizedDateTime(isoDate?: string): string {
+  if (!isoDate) return 'No registrada';
+  try {
+    return new Intl.DateTimeFormat('es-CO', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(isoDate));
+  } catch {
+    return isoDate;
+  }
+}
+
+/**
+ * Devuelve etiqueta y clases Tailwind para el estado de lectura/extracción del documento.
+ */
+export function getExtractionStatusMeta(status?: string): {
+  label: string;
+  badgeClass: string;
+} {
+  switch (status?.toUpperCase()) {
+    case 'RECONOCIDO':
+      return {
+        label: 'Reconocido',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      };
+    case 'REINDEXAR':
+      return {
+        label: 'Pendiente reindexar',
+        badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+      };
+    case 'DESCONOCIDO':
+      return {
+        label: 'Desconocido',
+        badgeClass: 'bg-red-50 text-red-700 border-red-200',
+      };
+    default:
+      return {
+        label: 'Sin lectura',
+        badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+      };
+  }
+}
+

@@ -7,6 +7,36 @@ export type DocumentFormat = 'pdf' | 'docx' | 'xlsx' | 'doc' | 'xls';
 
 export type SearchMode = 'semantico' | 'convencional';
 
+export type ExtractionStatus = 'RECONOCIDO' | 'DESCONOCIDO' | 'REINDEXAR';
+
+export type DocumentSortBy =
+  | 'createdAt'
+  | 'updatedAt'
+  | 'nombre'
+  | 'codigoDocumental'
+  | 'anio'
+  | 'fechaModificacionDropbox';
+
+export type SortOrder = 'asc' | 'desc';
+
+export interface DocumentReadingRecord {
+  id: string;
+  documentoId: string;
+  estadoExtraccion: ExtractionStatus | string;
+  hashContenido: string;
+  fechaCambio: string;
+  fechaCreacion: string;
+}
+
+export interface DocumentFolderSummary {
+  id: string;
+  carpetaPadreId?: string | null;
+  dropboxId?: string;
+  nombre: string;
+  rutaCompleta: string;
+  createdAt?: string;
+}
+
 export interface DocumentMetadataItem {
   id: string;
   documentoId: string;
@@ -18,6 +48,7 @@ export interface DocumentMetadataItem {
 export interface DocumentItem {
   id: string;
   codigo: string;
+  codigoDocumental?: string | null;
   nombre: string;
   descripcion: string;
   formato: DocumentFormat;
@@ -26,14 +57,71 @@ export interface DocumentItem {
   rutaCompleta: string;
   carpetaMadre: string;
   carpetaId?: string;
+  carpetaRuta?: string;
+  carpeta?: DocumentFolderSummary;
   dropboxFileId?: string;
+  hashContenido?: string;
   estaExcluido: boolean;
   esVigente: boolean;
   scoreSimilitud: number;
   justificacion?: string;
+  estadoExtraccion?: ExtractionStatus | string;
+  documentosLectura?: DocumentReadingRecord[];
+  totalVectores?: number;
   fechaModificacionDropbox?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface ListDocumentsParams {
+  q?: string;
+  carpetaId?: string;
+  includeSubfolders?: boolean;
+  tipo?: string;
+  formato?: DocumentFormat;
+  anio?: number;
+  estadoExtraccion?: ExtractionStatus;
+  page?: number;
+  limit?: number;
+  offset?: number;
+  sortBy?: DocumentSortBy;
+  sortOrder?: SortOrder;
+}
+
+export interface DocumentsPagination {
+  page: number;
+  limit: number;
+  offset: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface ListDocumentsResponse {
+  items: DocumentItem[];
+  total: number;
+  count: number;
+  pagination: DocumentsPagination;
+}
+
+export interface DeleteDocumentOptions {
+  confirmCodigo?: string;
+  confirmNombre?: string;
+}
+
+export interface DeleteDocumentResult {
+  id: string;
+  codigoDocumental: string | null;
+  nombre: string;
+  rutaCompleta: string;
+  dropboxDeleted: boolean;
+}
+
+export interface DeleteDocumentResponse {
+  success: boolean;
+  message: string;
+  data: DeleteDocumentResult;
 }
 
 export interface SearchQueryDTO {
@@ -146,10 +234,10 @@ export interface BackendDocumentRecord {
   fechaModificacionDropbox?: string;
   createdAt?: string;
   updatedAt?: string;
-  carpeta?: {
-    id: string;
-    nombre: string;
-    rutaCompleta: string;
+  carpeta?: DocumentFolderSummary;
+  documentosLectura?: DocumentReadingRecord[];
+  _count?: {
+    documentosVector: number;
   };
 }
 

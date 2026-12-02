@@ -323,9 +323,9 @@ export function FolderExplorerClient() {
   return (
     <div className="space-y-4">
       {/* Barra superior de acciones del módulo */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-white px-4 py-3 shadow-xs">
         <p className="text-xs text-slate-600">
-          <strong className="font-semibold text-slate-900">{folders.length}</strong>{' '}
+          <strong className="font-bold text-[#121513]">{folders.length}</strong>{' '}
           directorios registrados en el árbol institucional
         </p>
 
@@ -334,7 +334,7 @@ export function FolderExplorerClient() {
             type="button"
             disabled={isRefreshing}
             onClick={() => void handleSyncDropbox()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 disabled:opacity-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4DACF] bg-white px-3.5 py-2 text-xs font-semibold text-[#121513] shadow-xs hover:border-[#C3D730] hover:bg-[#FAFBF8] disabled:opacity-50 transition"
           >
             <svg
               className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -355,7 +355,7 @@ export function FolderExplorerClient() {
           <button
             type="button"
             onClick={() => openCreateModal(treeData.rootContainer?.id ?? '')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 transition"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#B2C622] bg-[#C3D730] px-3.5 py-2 text-xs font-bold text-[#121513] shadow-xs hover:bg-[#B2C622] transition"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -376,7 +376,7 @@ export function FolderExplorerClient() {
           role={feedback.type === 'error' ? 'alert' : 'status'}
           className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-xs ${
             feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              ? 'border-[#D2DF72] bg-[#F4F8D3] text-[#121513]'
               : 'border-red-200 bg-red-50 text-red-800'
           }`}
         >

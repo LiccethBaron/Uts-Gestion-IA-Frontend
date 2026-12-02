@@ -46,8 +46,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
         style={{ paddingLeft: `${node.depth * 14 + 6}px` }}
         className={`group flex items-center gap-1 rounded-lg pr-2 py-1 text-xs transition ${
           isSelected
-            ? 'bg-emerald-50 text-emerald-900 font-semibold ring-1 ring-emerald-200'
-            : 'text-slate-700 hover:bg-slate-50'
+            ? 'bg-[#F4F8D3] text-[#121513] font-semibold ring-1 ring-[#C3D730]'
+            : 'text-slate-700 hover:bg-[#FAFBF8]'
         }`}
       >
         {hasChildren ? (
@@ -88,10 +88,10 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
           <svg
             className={`h-4 w-4 shrink-0 ${
               isSelected
-                ? 'text-emerald-700'
+                ? 'text-[#006837]'
                 : hasChildren
                   ? 'text-amber-500'
-                  : 'text-slate-400'
+                  : 'text-[#878787]'
             }`}
             fill="none"
             stroke="currentColor"
@@ -109,10 +109,10 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 
           {(node.subfolderCount > 0 || node.aggregateDocumentCount > 0) && (
             <span
-              className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+              className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                 isSelected
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-slate-100 text-slate-500'
+                  ? 'bg-[#121513] text-[#C3D730]'
+                  : 'bg-[#F0F2EC] text-slate-600'
               }`}
               title={
                 node.subfolderCount > 0
@@ -162,17 +162,17 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
   onCollapseAll,
 }) => {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+    <div className="rounded-2xl border border-[#E2E7DC] bg-white p-4 shadow-xs space-y-3">
       {/* Cabecera con acciones rápidas */}
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+        <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#878787]">
           Estructura de Carpetas
         </h2>
         <div className="flex items-center gap-1.5 text-[11px]">
           <button
             type="button"
             onClick={onExpandAll}
-            className="rounded px-2 py-0.5 font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
+            className="rounded px-2 py-0.5 font-medium text-slate-600 hover:bg-[#F6F8F3] hover:text-[#121513] transition"
           >
             Expandir
           </button>
@@ -180,7 +180,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
           <button
             type="button"
             onClick={onCollapseAll}
-            className="rounded px-2 py-0.5 font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
+            className="rounded px-2 py-0.5 font-medium text-slate-600 hover:bg-[#F6F8F3] hover:text-[#121513] transition"
           >
             Contraer
           </button>
@@ -189,7 +189,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
 
       {/* Buscador rápido de carpetas */}
       <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
+        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-[#878787]">
           <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
@@ -205,7 +205,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Buscar carpeta o subcarpeta..."
-          className="w-full rounded-lg border border-slate-300 bg-slate-50/70 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-600"
+          className="w-full rounded-lg border border-[#D4DACF] bg-[#FAFBF8] py-1.5 pl-8 pr-3 text-xs text-[#121513] placeholder:text-[#878787] focus:border-[#006837] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#006837]/15"
         />
       </div>
 
@@ -216,13 +216,13 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
           onClick={() => onSelectFolder(rootContainer.id)}
           className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
             selectedFolderId === rootContainer.id
-              ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200'
-              : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+              ? 'bg-[#F4F8D3] text-[#121513] ring-1 ring-[#C3D730]'
+              : 'bg-[#F6F8F3] text-slate-700 hover:bg-[#EEF2E7]'
           }`}
         >
           <span className="flex items-center gap-2 truncate">
             <svg
-              className="h-4 w-4 shrink-0 text-emerald-700"
+              className="h-4 w-4 shrink-0 text-[#006837]"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"

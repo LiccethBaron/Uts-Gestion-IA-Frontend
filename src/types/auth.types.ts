@@ -11,6 +11,7 @@ export interface User {
   rol: RoleName;
   estadoActivo?: boolean;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface LoginCredentials {
@@ -20,6 +21,8 @@ export interface LoginCredentials {
 
 export interface LoginPayload {
   token: string;
+  tokenType?: 'Bearer';
+  expiresIn?: string;
   user: User;
 }
 
@@ -29,6 +32,11 @@ export interface LoginResponse {
   token?: string;
   user?: User;
   message?: string;
+}
+
+export interface MeResponse {
+  success: boolean;
+  data: User;
 }
 
 export interface AuthState {

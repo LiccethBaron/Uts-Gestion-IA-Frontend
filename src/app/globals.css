@@ -1,8 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f6f8f3;
+  --foreground: #121513;
+  --uts-lime: #c3d730;
+  --uts-lime-hover: #b2c622;
+  --uts-lime-soft: #f4f8d3;
+  --uts-green: #006837;
+  --uts-green-hover: #00522b;
+  --uts-graphite: #121513;
+  --uts-graphite-elevated: #1a1f1c;
+  --uts-graphite-border: #282f2b;
+  --uts-gray: #878787;
+  --uts-gray-light: #b3b3b3;
+  --uts-border-light: #e2e7dc;
 }
 
 @theme inline {
@@ -17,3 +28,8 @@ body {
   min-height: 100vh;
 }
 
+.bg-uts-dots {
+  background-color: #121513;
+  background-image: radial-gradient(rgba(195, 215, 48, 0.22) 1px, transparent 1px);
+  background-size: 16px 16px;
+}

@@ -38,9 +38,9 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
     breadcrumbs.length > 1 ? breadcrumbs[breadcrumbs.length - 2] : null;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-6">
+    <div className="rounded-2xl border border-[#E2E7DC] bg-white p-6 shadow-xs space-y-6">
       {/* Migas de pan y navegación hacia arriba */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECEFE8] pb-3">
         <nav aria-label="Ruta jerárquica" className="flex flex-wrap items-center gap-1 text-xs">
           {breadcrumbs.map((crumb, index) => {
             const isLast = index === breadcrumbs.length - 1;
@@ -48,12 +48,12 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
               <React.Fragment key={crumb.id}>
                 {index > 0 && <span className="text-slate-300">/</span>}
                 {isLast ? (
-                  <span className="font-semibold text-emerald-800">{crumb.nombre}</span>
+                  <span className="font-bold text-[#006837]">{crumb.nombre}</span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => onSelectFolder(crumb.id)}
-                    className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+                    className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-[#F6F8F3] hover:text-[#121513] transition"
                   >
                     {crumb.nombre}
                   </button>
@@ -67,7 +67,7 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
           <button
             type="button"
             onClick={() => onSelectFolder(parentFolder.id)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 transition shrink-0"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#D4DACF] bg-[#FAFBF8] px-2.5 py-1 text-[11px] font-semibold text-[#121513] hover:border-[#C3D730] transition shrink-0"
           >
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -85,7 +85,7 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
       {/* Información principal de la carpeta */}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-700">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#006837]">
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -96,14 +96,14 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
             </svg>
             <span>Directorio Institucional</span>
             {isRootSelected && (
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+              <span className="inline-flex items-center rounded-full border border-[#D4DACF] bg-[#F6F8F3] px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                 Carpeta raíz protegida
               </span>
             )}
           </div>
         </div>
 
-        <h2 className="mt-2 text-xl font-bold text-slate-900">
+        <h2 className="mt-2 text-xl font-extrabold text-[#121513]">
           {selectedNode.folder.nombre}
         </h2>
         <p className="mt-1 text-xs text-slate-500 font-mono break-all">
@@ -112,10 +112,10 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2 text-[11px]">
-            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700">
+            <span className="inline-flex items-center rounded-md border border-[#E2E7DC] bg-[#FAFBF8] px-2.5 py-1 font-semibold text-slate-700">
               {selectedNode.children.length} subcarpeta(s) directa(s)
             </span>
-            <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800">
+            <span className="inline-flex items-center rounded-md border border-[#D2DF72] bg-[#F4F8D3] px-2.5 py-1 font-semibold text-[#006837]">
               {selectedNode.aggregateDocumentCount} documento(s) indexado(s)
             </span>
           </div>
@@ -126,7 +126,7 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onCreateSubfolder(selectedNode.folder)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#B2C622] bg-[#F4F8D3] px-3 py-1.5 text-xs font-bold text-[#121513] hover:bg-[#EAF1BD] transition"
                 >
                   <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -144,7 +144,7 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onEditFolder(selectedNode.folder)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D4DACF] bg-white px-3 py-1.5 text-xs font-semibold text-[#121513] hover:border-[#C3D730] hover:bg-[#FAFBF8] transition"
                 >
                   <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -181,13 +181,13 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
       </div>
 
       {/* Subcarpetas hijas directas */}
-      <div className="border-t border-slate-100 pt-5">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+      <div className="border-t border-[#ECEFE8] pt-5">
+        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#878787] mb-3">
           Subcarpetas dentro de este directorio
         </h3>
 
         {selectedNode.children.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-600">
+          <div className="rounded-lg border border-dashed border-[#D4DACF] bg-[#FAFBF8] p-4 text-xs text-slate-600">
             Esta carpeta no contiene subcarpetas hijas. Puedes consultar directamente los
             documentos almacenados aquí desde el buscador.
           </div>
@@ -198,10 +198,10 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
                 key={child.folder.id}
                 type="button"
                 onClick={() => onSelectFolder(child.folder.id)}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-xs"
+                className="group flex items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-white p-3.5 text-left transition hover:border-[#C3D730] hover:bg-[#FAFBF8] hover:shadow-xs"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 border border-amber-100">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F8D3] text-[#006837] border border-[#D2DF72]">
                     <svg
                       className="h-4 w-4"
                       fill="none"
@@ -218,7 +218,7 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 group-hover:text-emerald-800 truncate">
+                    <p className="text-xs font-semibold text-[#121513] group-hover:text-[#006837] truncate">
                       {child.folder.nombre}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-500">
@@ -232,7 +232,7 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
                 </div>
 
                 <svg
-                  className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-emerald-700 transition"
+                  className="h-4 w-4 shrink-0 text-[#878787] group-hover:text-[#006837] transition"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -251,13 +251,13 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
       </div>
 
       {/* Acción hacia el buscador semántico filtrado */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECEFE8] pt-4">
         <p className="text-xs text-slate-500">
           Para consultar documentos específicos dentro de este directorio con asistencia de IA:
         </p>
         <Link
           href={`/search?carpetaId=${selectedNode.folder.id}`}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 transition"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#B2C622] bg-[#C3D730] px-4 py-2 text-xs font-bold text-[#121513] shadow-xs hover:bg-[#B2C622] transition"
         >
           <span>Buscar en esta carpeta</span>
         </Link>

@@ -56,12 +56,11 @@ export default function SearchPage() {
     <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
       {/* Encabezado y Barra de Búsqueda Principal */}
       <section className="mb-8 text-center sm:text-left">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Buscador Documental Institucional UTS
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121513] tracking-tight">
+          Buscador Documental
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Encuentra reglamentos, manuales, formatos y acuerdos institucionales mediante consultas
-          en lenguaje natural asistidas por Inteligencia Artificial.
+        <p className="mt-1 text-sm text-[#57615A]">
+          Consulta reglamentos, manuales, formatos y acuerdos institucionales en lenguaje natural.
         </p>
 
         <div className="mt-6">
@@ -144,16 +143,16 @@ export default function SearchPage() {
 
           {/* Estado Inicial (Sin búsqueda) */}
           {!isLoading && !error && results.length === 0 && !query && !filters.formato && !filters.tipo && (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-              <h3 className="text-base font-semibold text-slate-800">
+            <div className="rounded-xl border border-[#E2E7DC] bg-white p-8 text-center shadow-xs">
+              <h3 className="text-base font-semibold text-[#121513]">
                 ¿Qué deseas consultar hoy?
               </h3>
-              <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
+              <p className="mt-1 text-xs text-[#57615A] max-w-md mx-auto">
                 Prueba buscando:{' '}
                 <button
                   type="button"
                   onClick={() => setQuery('manual de funciones y competencias')}
-                  className="text-emerald-700 hover:underline font-medium"
+                  className="text-[#006837] hover:underline font-semibold"
                 >
                   &ldquo;manual de funciones y competencias&rdquo;
                 </button>
@@ -161,7 +160,7 @@ export default function SearchPage() {
                 <button
                   type="button"
                   onClick={() => setQuery('reglamento estudiantil')}
-                  className="text-emerald-700 hover:underline font-medium"
+                  className="text-[#006837] hover:underline font-semibold"
                 >
                   &ldquo;reglamento estudiantil&rdquo;
                 </button>{' '}
@@ -169,7 +168,7 @@ export default function SearchPage() {
                 <button
                   type="button"
                   onClick={() => setQuery('modalidades de trabajo de grado')}
-                  className="text-emerald-700 hover:underline font-medium"
+                  className="text-[#006837] hover:underline font-semibold"
                 >
                   &ldquo;modalidades de trabajo de grado&rdquo;
                 </button>

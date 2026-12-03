@@ -751,57 +751,6 @@ export function AdminDocumentsClient() {
                   );
                 })
               )}
-              {documents.map((doc) => (
-                <tr key={doc.id} className="hover:bg-[#FAFBF8] transition-colors">
-                  <td className="py-3 px-4">
-                    <span className="font-mono text-[11px] font-bold text-[#006837]">
-                      {doc.codigo}
-                    </span>
-                    <p className="text-[#121513] font-semibold mt-0.5">{doc.nombre}</p>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="uppercase font-bold text-[10px] px-1.5 py-0.5 rounded bg-[#F0F2EC] text-[#121513]">
-                      {doc.formato}
-                    </span>
-                    <span className="block text-[11px] text-slate-500 mt-0.5">{doc.tipo}</span>
-                  </td>
-                  <td className="py-3 px-4 text-[11px] text-slate-700">{doc.carpetaMadre}</td>
-                  <td className="py-3 px-4 text-[11px] font-medium">{doc.anio}</td>
-                  <td className="py-3 px-4">
-                    {doc.estaExcluido ? (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                        Excluido de búsqueda
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F4F8D3] text-[#006837] border border-[#D2DF72]">
-                        Visible al público
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingDoc(doc)}
-                        className="px-2.5 py-1 rounded-md text-[11px] font-semibold border border-[#D4DACF] bg-white text-[#121513] hover:border-[#C3D730] hover:bg-[#FAFBF8] transition"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingDoc(doc)}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition ${
-                          doc.estaExcluido
-                            ? 'border-[#B2C622] bg-[#F4F8D3] text-[#006837] hover:bg-[#EAF1BD]'
-                            : 'border-amber-300 text-amber-800 hover:bg-amber-50'
-                        }`}
-                      >
-                        {doc.estaExcluido ? 'Restaurar' : 'Excluir'}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
             </tbody>
           </table>
         </div>

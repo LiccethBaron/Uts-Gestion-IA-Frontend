@@ -1,0 +1,81 @@
+name: CI Frontend UTS
+
+on:
+  push:
+    branches:
+      - main
+      - development-test
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate-and-build:
+    name: Validar y Compilar (Next.js 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:4000' }}
+      NEXT_PUBLIC_SEARCH_DEBOUNCE_MS: ${{ vars.NEXT_PUBLIC_SEARCH_DEBOUNCE_MS || '350' }}
+      NEXT_PUBLIC_API_TIMEOUT_MS: ${{ vars.NEXT_PUBLIC_API_TIMEOUT_MS || '10000' }}
+      NEXT_PUBLIC_SIMILARITY_THRESHOLD: ${{ vars.NEXT_PUBLIC_SIMILARITY_THRESHOLD || '0.60' }}
+
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configurar pnpm desde package.json
+        uses: pnpm/action-setup@v4
+
+      - name: Obtener ruta del store de pnpm
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Cachear dependencias de pnpm
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Cachear compilación de Next.js
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'next.config.ts', 'tsconfig.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('**/pnpm-lock.yaml') }}-
+            ${{ runner.os }}-nextjs-
+
+      - name: Validar código con ESLint
+        run: pnpm exec eslint --max-warnings=0
+
+      - name: Compilar aplicación de producción (Next.js)
+        run: pnpm run build
+
+      - name: Validar tipos estrictos de TypeScript
+        run: pnpm run typecheck

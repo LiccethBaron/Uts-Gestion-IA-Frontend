@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { documentService } from '../../services/documentService';
 import { DocumentItem } from '../../types/document.types';
 import {
@@ -29,19 +29,39 @@ const INITIAL_PREVIEW_STATE: PreviewFetchState = {
   error: null,
 };
 
+type PreviewViewerMode = 'primary' | 'google';
+
 export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
   documentId,
   initialDocument,
   onClose,
-  onEdit,
-  onDelete,
 }) => {
   const [reloadTick, setReloadTick] = useState(0);
   const [previewState, setPreviewState] = useState<PreviewFetchState>(INITIAL_PREVIEW_STATE);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isPreparingPreview, setIsPreparingPreview] = useState(false);
+  const [isIframeLoading, setIsIframeLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [cachedTempUrl, setCachedTempUrl] = useState<string | null>(null);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+  const [viewerMode, setViewerMode] = useState<PreviewViewerMode>('primary');
+
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
+  const pdfBlobUrlRef = useRef<string | null>(null);
+
   const requestKey = `${documentId}#${reloadTick}`;
+
+  useEffect(() => {
+    return () => {
+      if (pdfBlobUrlRef.current) {
+        URL.revokeObjectURL(pdfBlobUrlRef.current);
+        pdfBlobUrlRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -100,17 +120,25 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
   const extractionMeta = getExtractionStatusMeta(resolvedDoc?.estadoExtraccion);
   const readings = resolvedDoc?.documentosLectura ?? [];
 
+  const ensureTempUrl = async (docId: string, forceRefresh = false): Promise<string> => {
+    if (!forceRefresh && cachedTempUrl) {
+      return cachedTempUrl;
+    }
+    const url = await documentService.getDownloadUrl(docId);
+    if (!url) {
+      throw new Error('No se obtuvo un enlace temporal desde Dropbox.');
+    }
+    setCachedTempUrl(url);
+    return url;
+  };
+
   const handleDownload = async () => {
     if (!resolvedDoc || isDownloading) return;
     setDownloadError(null);
     setIsDownloading(true);
 
     try {
-      const downloadUrl = await documentService.getDownloadUrl(resolvedDoc.id);
-      if (!downloadUrl) {
-        setDownloadError('No se obtuvo un enlace temporal de descarga desde Dropbox.');
-        return;
-      }
+      const downloadUrl = await ensureTempUrl(resolvedDoc.id);
       window.open(downloadUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
       setDownloadError(
@@ -123,6 +151,106 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
     }
   };
 
+  const openAndLoadPreview = async (
+    forceReload = false,
+    requestedMode: PreviewViewerMode = viewerMode
+  ) => {
+    if (!resolvedDoc || isPreparingPreview) return;
+
+    setIsPreviewOpen(true);
+    setPreviewError(null);
+    bodyScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const isPdf = resolvedDoc.formato === 'pdf';
+    const hasReadySource =
+      !forceReload &&
+      Boolean(cachedTempUrl) &&
+      (requestedMode === 'google' || !isPdf || Boolean(pdfBlobUrl));
+
+    if (hasReadySource) {
+      setViewerMode(requestedMode);
+      if (!isPdf || requestedMode === 'google') {
+        setIsIframeLoading(true);
+      }
+      return;
+    }
+
+    setIsPreparingPreview(true);
+    try {
+      const tempUrl = await ensureTempUrl(resolvedDoc.id, forceReload);
+
+      if (isPdf && requestedMode === 'primary') {
+        try {
+          const response = await fetch(tempUrl);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const buffer = await response.arrayBuffer();
+          const blob = new Blob([buffer], { type: 'application/pdf' });
+          const nextBlobUrl = URL.createObjectURL(blob);
+
+          if (pdfBlobUrlRef.current) {
+            URL.revokeObjectURL(pdfBlobUrlRef.current);
+          }
+          pdfBlobUrlRef.current = nextBlobUrl;
+          setPdfBlobUrl(nextBlobUrl);
+          setViewerMode('primary');
+          setIsIframeLoading(false);
+        } catch {
+          // Fallback automático a Google Docs Viewer si el navegador bloquea fetch directo al PDF
+          setViewerMode('google');
+          setIsIframeLoading(true);
+        }
+      } else {
+        setViewerMode(requestedMode);
+        setIsIframeLoading(true);
+      }
+    } catch (err) {
+      setPreviewError(
+        err instanceof Error
+          ? err.message
+          : 'No fue posible preparar la previsualización del documento desde Dropbox.'
+      );
+      setIsIframeLoading(false);
+    } finally {
+      setIsPreparingPreview(false);
+    }
+  };
+
+  const handleTogglePreview = () => {
+    if (isPreviewOpen) {
+      setIsPreviewOpen(false);
+      return;
+    }
+    void openAndLoadPreview(false, viewerMode);
+  };
+
+  const handleSwitchViewerMode = (nextMode: PreviewViewerMode) => {
+    if (nextMode === viewerMode) return;
+    if (nextMode === 'primary' && resolvedDoc?.formato === 'pdf' && !pdfBlobUrl) {
+      void openAndLoadPreview(false, 'primary');
+      return;
+    }
+    setViewerMode(nextMode);
+    setIsIframeLoading(nextMode === 'google' || resolvedDoc?.formato !== 'pdf');
+  };
+
+  const iframeSrc = (() => {
+    if (!cachedTempUrl || !resolvedDoc) return null;
+    if (viewerMode === 'google') {
+      return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(cachedTempUrl)}`;
+    }
+    if (resolvedDoc.formato === 'pdf') {
+      return (
+        pdfBlobUrl ??
+        `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(cachedTempUrl)}`
+      );
+    }
+    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(cachedTempUrl)}`;
+  })();
+
+  const primaryViewerLabel = resolvedDoc?.formato === 'pdf' ? 'Visor PDF' : 'Visor Office';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto"
@@ -130,7 +258,11 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
       aria-modal="true"
       aria-labelledby="view-document-modal-title"
     >
-      <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-xl my-8 overflow-hidden">
+      <div
+        className={`w-full ${
+          isPreviewOpen ? 'max-w-5xl' : 'max-w-2xl'
+        } rounded-2xl border border-[#E2E7DC] bg-white shadow-xl my-6 overflow-hidden transition-[max-width] duration-200`}
+      >
         {/* Cabecera */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 px-6 py-4">
           <div className="min-w-0">
@@ -165,7 +297,7 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
               id="view-document-modal-title"
               className="mt-2 text-base font-bold text-slate-900 leading-snug break-words"
             >
-              {resolvedDoc?.nombre ?? 'Detalle del Documento (PDG-46)'}
+              {resolvedDoc?.nombre ?? 'Detalle del Documento'}
             </h2>
           </div>
 
@@ -187,7 +319,125 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
         </div>
 
         {/* Contenido */}
-        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+        <div
+          ref={bodyScrollRef}
+          className="p-6 space-y-5 max-h-[78vh] overflow-y-auto"
+        >
+          {/* Panel desplegable de previsualización del archivo */}
+          {isPreviewOpen && resolvedDoc && (
+            <section
+              aria-label="Previsualización del documento"
+              className="rounded-xl border border-[#282F2B] bg-[#121513] overflow-hidden shadow-sm"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#282F2B] bg-[#121513] px-4 py-2.5 text-xs text-slate-200">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="h-2 w-2 rounded-full bg-[#C3D730] shrink-0" aria-hidden="true" />
+                  <span className="font-semibold text-white truncate">
+                    Vista previa · .{resolvedDoc.formato.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    role="group"
+                    aria-label="Seleccionar visor de previsualización"
+                    className="inline-flex rounded-lg border border-[#282F2B] bg-[#1A1F1C] p-0.5 text-[11px]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchViewerMode('primary')}
+                      className={`rounded-md px-2 py-1 font-semibold transition ${
+                        viewerMode === 'primary'
+                          ? 'bg-[#C3D730] text-[#121513]'
+                          : 'text-[#B3B3B3] hover:text-white'
+                      }`}
+                    >
+                      {primaryViewerLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchViewerMode('google')}
+                      className={`rounded-md px-2 py-1 font-semibold transition ${
+                        viewerMode === 'google'
+                          ? 'bg-[#C3D730] text-[#121513]'
+                          : 'text-[#B3B3B3] hover:text-white'
+                      }`}
+                    >
+                      Visor alternativo
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isPreparingPreview}
+                    onClick={() => void openAndLoadPreview(true, viewerMode)}
+                    title="Recargar previsualización"
+                    className="rounded-lg border border-[#282F2B] bg-[#1A1F1C] px-2.5 py-1 text-[11px] font-medium text-[#B3B3B3] hover:border-[#C3D730]/70 hover:text-white disabled:opacity-50 transition"
+                  >
+                    Recargar
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative h-[60vh] min-h-[380px] bg-slate-100">
+                {previewError ? (
+                  <div className="flex h-full flex-col items-center justify-center p-6 text-center bg-white">
+                    <div className="max-w-md space-y-3">
+                      <p className="text-sm font-bold text-red-800">
+                        No fue posible mostrar la previsualización
+                      </p>
+                      <p className="text-xs text-slate-600">{previewError}</p>
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => void openAndLoadPreview(true, viewerMode)}
+                          className="rounded-lg border border-[#B2C622] bg-[#C3D730] px-3.5 py-1.5 text-xs font-bold text-[#121513] hover:bg-[#B2C622] transition"
+                        >
+                          Reintentar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDownload()}
+                          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                        >
+                          Descargar archivo
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {(isPreparingPreview || isIframeLoading) && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-white/90 backdrop-blur-[1px]"
+                      >
+                        <span className="h-7 w-7 rounded-full border-3 border-[#006837] border-t-transparent animate-spin" />
+                        <p className="text-xs font-semibold text-[#121513]">
+                          Cargando previsualización del documento...
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Si tarda o no carga en pantalla, prueba cambiar a{' '}
+                          {viewerMode === 'primary' ? 'Visor alternativo' : primaryViewerLabel}.
+                        </p>
+                      </div>
+                    )}
+
+                    {iframeSrc && (
+                      <iframe
+                        key={`${viewerMode}-${iframeSrc}`}
+                        src={iframeSrc}
+                        title={`Previsualización de ${resolvedDoc.nombre}`}
+                        onLoad={() => setIsIframeLoading(false)}
+                        className="h-full w-full border-0 bg-white"
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            </section>
+          )}
           {fetchError && (
             <div
               role="alert"
@@ -392,49 +642,61 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
           <div className="flex flex-wrap items-center gap-2">
             {resolvedDoc && (
-              <button
-                type="button"
-                disabled={isDownloading}
-                onClick={() => void handleDownload()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-50 transition"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                <span>{isDownloading ? 'Generando enlace...' : 'Descargar desde Dropbox'}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={isPreparingPreview}
+                  aria-expanded={isPreviewOpen}
+                  onClick={handleTogglePreview}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold shadow-xs disabled:opacity-50 transition ${
+                    isPreviewOpen
+                      ? 'border-[#282F2B] bg-[#121513] text-[#C3D730] hover:bg-[#1A1F1C]'
+                      : 'border-[#B2C622] bg-[#C3D730] text-[#121513] hover:bg-[#B2C622]'
+                  }`}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                    />
+                  </svg>
+                  <span>
+                    {isPreparingPreview
+                      ? 'Cargando vista previa...'
+                      : isPreviewOpen
+                        ? 'Ocultar previsualización'
+                        : 'Previsualizar documento'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isDownloading}
+                  onClick={() => void handleDownload()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#006837] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#00522B] disabled:opacity-50 transition"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                    />
+                  </svg>
+                  <span>{isDownloading ? 'Generando enlace...' : 'Descargar desde Dropbox'}</span>
+                </button>
+              </>
             )}
 
-            {resolvedDoc && onEdit && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onEdit(resolvedDoc);
-                }}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-              >
-                Editar metadatos
-              </button>
-            )}
-
-            {resolvedDoc && onDelete && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onDelete(resolvedDoc);
-                }}
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
-              >
-                Eliminar
-              </button>
-            )}
+            
           </div>
 
           <button

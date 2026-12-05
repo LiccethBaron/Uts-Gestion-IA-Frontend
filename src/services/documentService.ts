@@ -12,11 +12,13 @@ import {
   FolderItem,
   ListDocumentsParams,
   ListDocumentsResponse,
+  ReindexDocumentResponse,
   UpdateDocumentMetadataPayload,
   UpdateFolderPayload,
 } from '../types/document.types';
 
 const UPLOAD_TIMEOUT_MS = 60000;
+const REINDEX_TIMEOUT_MS = 60000;
 const FOLDER_MUTATION_TIMEOUT_MS = 30000;
 const DOCUMENT_MUTATION_TIMEOUT_MS = 30000;
 const VALID_FORMATS: readonly DocumentFormat[] = ['pdf', 'docx', 'xlsx', 'doc', 'xls'];
@@ -179,13 +181,10 @@ export const documentService = {
   },
 
   /**
-   * Obtiene el enlace de previsualización para el visor de documentos (CU03).
+   * Obtiene el enlace temporal de solo lectura en Dropbox para previsualización/descarga (CU03, CU04).
    */
   async getPreviewUrl(documentId: string): Promise<string> {
-    const response = await apiClient.get<{ success: boolean; previewUrl: string }>(
-      `/documents/${documentId}/preview`
-    );
-    return response.previewUrl;
+    return this.getDownloadUrl(documentId);
   },
 
   /**
@@ -371,11 +370,13 @@ export const documentService = {
   },
 
   /**
-   * Solicita re-indexación y vectorización de un documento específico (CU11).
+   * Solicita re-indexación y vectorización de un documento específico (CU11 / PDG-51).
    */
-  async triggerReindex(documentId: string): Promise<{ success: boolean; message: string }> {
-    return apiClient.post<{ success: boolean; message: string }>(
-      `/documents/${documentId}/reindex`
+  async triggerReindex(documentId: string): Promise<ReindexDocumentResponse> {
+    return apiClient.post<ReindexDocumentResponse>(
+      `/documents/${documentId}/reindex`,
+      undefined,
+      { timeoutMs: REINDEX_TIMEOUT_MS }
     );
   },
 };

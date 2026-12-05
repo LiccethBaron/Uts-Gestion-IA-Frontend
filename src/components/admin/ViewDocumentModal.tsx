@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { documentService } from '../../services/documentService';
-import { DocumentItem } from '../../types/document.types';
+import { DocumentItem, ReindexDocumentResponse } from '../../types/document.types';
 import {
   formatLocalizedDateTime,
   getExtractionStatusMeta,
@@ -15,6 +15,10 @@ interface ViewDocumentModalProps {
   onClose: () => void;
   onEdit?: (doc: DocumentItem) => void;
   onDelete?: (doc: DocumentItem) => void;
+  onReindexed?: (response: ReindexDocumentResponse) => void;
+  allowReindex?: boolean;
+  autoOpenPreview?: boolean;
+  previewOnly?: boolean;
 }
 
 interface PreviewFetchState {
@@ -35,13 +39,22 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
   documentId,
   initialDocument,
   onClose,
+  onReindexed,
+  allowReindex = true,
+  autoOpenPreview = false,
+  previewOnly = false,
 }) => {
   const [reloadTick, setReloadTick] = useState(0);
   const [previewState, setPreviewState] = useState<PreviewFetchState>(INITIAL_PREVIEW_STATE);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [isReindexing, setIsReindexing] = useState(false);
+  const [reindexFeedback, setReindexFeedback] = useState<{
+    type: 'success' | 'warning' | 'error';
+    message: string;
+  } | null>(null);
 
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(autoOpenPreview);
   const [isPreparingPreview, setIsPreparingPreview] = useState(false);
   const [isIframeLoading, setIsIframeLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -51,6 +64,7 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
 
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
+  const hasAutoOpenedPreviewRef = useRef(false);
 
   const requestKey = `${documentId}#${reloadTick}`;
 
@@ -74,6 +88,10 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
   }, [onClose]);
 
   useEffect(() => {
+    if (previewOnly && initialDocument) {
+      return;
+    }
+
     let cancelled = false;
     const controller = new AbortController();
 
@@ -108,9 +126,9 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
       cancelled = true;
       controller.abort();
     };
-  }, [documentId, requestKey]);
+  }, [documentId, requestKey, previewOnly, initialDocument]);
 
-  const isLoading = previewState.resolvedKey !== requestKey;
+  const isLoading = !(previewOnly && initialDocument) && previewState.resolvedKey !== requestKey;
   const fetchError = previewState.resolvedKey === requestKey ? previewState.error : null;
   const resolvedDoc =
     previewState.resolvedKey === requestKey && previewState.data
@@ -148,6 +166,44 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
       );
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  const handleReindex = async () => {
+    if (!resolvedDoc || isReindexing) return;
+    setReindexFeedback(null);
+    setIsReindexing(true);
+
+    try {
+      const response = await documentService.triggerReindex(resolvedDoc.id);
+      const { estadoExtraccion, totalVectores, modoEmbedding, mensajeError } = response.data;
+      if (estadoExtraccion === 'VECTORIZADO') {
+        const modeNote =
+          modoEmbedding === 'mock' ? ' (modo simulado: falta GEMINI_API_KEY en el backend)' : '';
+        setReindexFeedback({
+          type: modoEmbedding === 'mock' ? 'warning' : 'success',
+          message: `Vectorización completada (${totalVectores} fragmentos)${modeNote}.`,
+        });
+      } else {
+        setReindexFeedback({
+          type: 'warning',
+          message: `Marcado como DESCONOCIDO: ${
+            mensajeError || 'no fue posible extraer texto legible del documento.'
+          }`,
+        });
+      }
+      setReloadTick((prev) => prev + 1);
+      onReindexed?.(response);
+    } catch (err) {
+      setReindexFeedback({
+        type: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'No fue posible reindexar el documento en este momento.',
+      });
+    } finally {
+      setIsReindexing(false);
     }
   };
 
@@ -235,6 +291,18 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
     setIsIframeLoading(nextMode === 'google' || resolvedDoc?.formato !== 'pdf');
   };
 
+  useEffect(() => {
+    if (!autoOpenPreview || !resolvedDoc || hasAutoOpenedPreviewRef.current) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      hasAutoOpenedPreviewRef.current = true;
+      void openAndLoadPreview(false, 'primary');
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpenPreview, resolvedDoc?.id]);
+
   const iframeSrc = (() => {
     if (!cachedTempUrl || !resolvedDoc) return null;
     if (viewerMode === 'google') {
@@ -279,11 +347,13 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
                   >
                     .{resolvedDoc.formato}
                   </span>
-                  <span
-                    className={`rounded border px-2 py-0.5 text-[10px] font-bold ${extractionMeta.badgeClass}`}
-                  >
-                    {extractionMeta.label}
-                  </span>
+                  {!previewOnly && (
+                    <span
+                      className={`rounded border px-2 py-0.5 text-[10px] font-bold ${extractionMeta.badgeClass}`}
+                    >
+                      {extractionMeta.label}
+                    </span>
+                  )}
                 </>
               )}
               {isLoading && (
@@ -466,7 +536,7 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
             </div>
           )}
 
-          {!resolvedDoc && isLoading ? (
+          {!previewOnly && (!resolvedDoc && isLoading ? (
             <div className="space-y-4 animate-pulse">
               <div className="h-16 rounded-xl bg-slate-100" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -635,7 +705,7 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
               No se encontró información disponible para este documento.
             </div>
-          )}
+          ))}
         </div>
 
         {/* Pie de modal con acciones */}
@@ -643,39 +713,41 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {resolvedDoc && (
               <>
-                <button
-                  type="button"
-                  disabled={isPreparingPreview}
-                  aria-expanded={isPreviewOpen}
-                  onClick={handleTogglePreview}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold shadow-xs disabled:opacity-50 transition ${
-                    isPreviewOpen
-                      ? 'border-[#282F2B] bg-[#121513] text-[#C3D730] hover:bg-[#1A1F1C]'
-                      : 'border-[#B2C622] bg-[#C3D730] text-[#121513] hover:bg-[#B2C622]'
-                  }`}
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                    />
-                  </svg>
-                  <span>
-                    {isPreparingPreview
-                      ? 'Cargando vista previa...'
-                      : isPreviewOpen
-                        ? 'Ocultar previsualización'
-                        : 'Previsualizar documento'}
-                  </span>
-                </button>
+                {!previewOnly && (
+                  <button
+                    type="button"
+                    disabled={isPreparingPreview}
+                    aria-expanded={isPreviewOpen}
+                    onClick={handleTogglePreview}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold shadow-xs disabled:opacity-50 transition ${
+                      isPreviewOpen
+                        ? 'border-[#282F2B] bg-[#121513] text-[#C3D730] hover:bg-[#1A1F1C]'
+                        : 'border-[#B2C622] bg-[#C3D730] text-[#121513] hover:bg-[#B2C622]'
+                    }`}
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                      />
+                    </svg>
+                    <span>
+                      {isPreparingPreview
+                        ? 'Cargando vista previa...'
+                        : isPreviewOpen
+                          ? 'Ocultar previsualización'
+                          : 'Previsualizar documento'}
+                    </span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -693,10 +765,25 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
                   </svg>
                   <span>{isDownloading ? 'Generando enlace...' : 'Descargar desde Dropbox'}</span>
                 </button>
+
+                {allowReindex && (
+                  <button
+                    type="button"
+                    disabled={isReindexing}
+                    onClick={() => void handleReindex()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-800 shadow-xs hover:bg-blue-100 disabled:opacity-50 transition"
+                  >
+                    {isReindexing && (
+                      <span
+                        className="h-3 w-3 rounded-full border-2 border-blue-700 border-t-transparent animate-spin"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{isReindexing ? 'Reindexando...' : 'Reindexar IA'}</span>
+                  </button>
+                )}
               </>
             )}
-
-            
           </div>
 
           <button
@@ -707,6 +794,21 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
             Cerrar
           </button>
         </div>
+
+        {reindexFeedback && (
+          <div
+            role={reindexFeedback.type === 'error' ? 'alert' : 'status'}
+            className={`border-t px-6 py-2.5 text-xs ${
+              reindexFeedback.type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : reindexFeedback.type === 'warning'
+                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                  : 'border-red-200 bg-red-50 text-red-800'
+            }`}
+          >
+            {reindexFeedback.message}
+          </div>
+        )}
       </div>
     </div>
   );

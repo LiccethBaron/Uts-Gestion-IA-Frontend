@@ -1,12 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useSearch } from '../../../hooks/useSearch';
 import { SearchBar } from '../../../components/search/SearchBar';
 import { FacetFilters } from '../../../components/search/FacetFilters';
 import { SearchResultCard } from '../../../components/search/SearchResultCard';
 import { SearchSkeleton } from '../../../components/search/SearchSkeleton';
+import { ViewDocumentModal } from '../../../components/admin/ViewDocumentModal';
 import { documentService } from '../../../services/documentService';
+import { DocumentItem } from '../../../types/document.types';
 
 export default function SearchPage() {
   const {
@@ -24,29 +26,28 @@ export default function SearchPage() {
     pageSize,
   } = useSearch();
 
-  const handlePreview = async (documentId: string) => {
-    try {
-      const previewUrl = await documentService.getPreviewUrl(documentId);
-      if (previewUrl) {
-        window.open(previewUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        alert('Enlace de previsualización no disponible para este documento.');
-      }
-    } catch {
-      alert('Error al obtener la previsualización del documento.');
+  const [previewingDoc, setPreviewingDoc] = useState<DocumentItem | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const handlePreview = (documentId: string) => {
+    setActionError(null);
+    const selected = results.find((item) => item.id === documentId);
+    if (selected) {
+      setPreviewingDoc(selected);
     }
   };
 
   const handleDownload = async (documentId: string) => {
+    setActionError(null);
     try {
       const downloadUrl = await documentService.getDownloadUrl(documentId);
       if (downloadUrl) {
         window.open(downloadUrl, '_blank', 'noopener,noreferrer');
       } else {
-        alert('Enlace de descarga no disponible en Dropbox.');
+        setActionError('Enlace de descarga no disponible en Dropbox para este documento.');
       }
     } catch {
-      alert('Error al solicitar la descarga del documento desde Dropbox.');
+      setActionError('No fue posible solicitar la descarga del documento desde Dropbox.');
     }
   };
 
@@ -108,10 +109,26 @@ export default function SearchPage() {
           </div>
 
           {/* Mensaje de Error */}
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-              <p className="font-semibold">No fue posible completar la búsqueda:</p>
-              <p className="mt-1 text-xs">{error}</p>
+          {(error || actionError) && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 flex items-start justify-between gap-3"
+            >
+              <div>
+                <p className="font-semibold">
+                  {error ? 'No fue posible completar la búsqueda:' : 'No fue posible completar la acción:'}
+                </p>
+                <p className="mt-1 text-xs">{error ?? actionError}</p>
+              </div>
+              {actionError && !error && (
+                <button
+                  type="button"
+                  onClick={() => setActionError(null)}
+                  className="text-xs font-semibold hover:underline shrink-0"
+                >
+                  Cerrar
+                </button>
+              )}
             </div>
           )}
 
@@ -217,6 +234,19 @@ export default function SearchPage() {
           )}
         </section>
       </div>
+
+      {/* Modal de Previsualización Pública de Solo Lectura (CU03 / Regla IA-01) */}
+      {previewingDoc && (
+        <ViewDocumentModal
+          key={previewingDoc.id}
+          documentId={previewingDoc.id}
+          initialDocument={previewingDoc}
+          allowReindex={false}
+          autoOpenPreview={true}
+          previewOnly={true}
+          onClose={() => setPreviewingDoc(null)}
+        />
+      )}
     </main>
   );
 }

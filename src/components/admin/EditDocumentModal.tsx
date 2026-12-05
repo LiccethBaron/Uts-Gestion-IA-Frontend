@@ -283,7 +283,7 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
               id="edit-document-modal-title"
               className="text-base font-bold text-slate-900"
             >
-              Editar Documento y Metadatos (CU07)
+              Editar Documento y Metadatos
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 truncate max-w-lg">
               Editando: <span className="font-semibold text-slate-700">{document.nombre}</span>

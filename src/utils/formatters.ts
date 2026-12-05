@@ -21,20 +21,20 @@ export function getSimilarityLevel(score: number): {
 } {
   if (score >= 0.85) {
     return {
-      label: 'Alta afinidad',
+      label: 'Alto similitud',
       badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
       progressClass: 'bg-emerald-600',
     };
   }
   if (score >= env.SIMILARITY_THRESHOLD) {
     return {
-      label: 'Afinidad moderada',
+      label: 'Similitud',
       badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
       progressClass: 'bg-blue-600',
     };
   }
   return {
-    label: 'Baja afinidad',
+    label: 'Baja similitud',
     badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
     progressClass: 'bg-slate-400',
   };
@@ -100,6 +100,11 @@ export function getExtractionStatusMeta(status?: string): {
   badgeClass: string;
 } {
   switch (status?.toUpperCase()) {
+    case 'VECTORIZADO':
+      return {
+        label: 'Vectorizado',
+        badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+      };
     case 'RECONOCIDO':
       return {
         label: 'Reconocido',
@@ -112,7 +117,7 @@ export function getExtractionStatusMeta(status?: string): {
       };
     case 'DESCONOCIDO':
       return {
-        label: 'Desconocido',
+        label: 'Error lectura / Sin texto',
         badgeClass: 'bg-red-50 text-red-700 border-red-200',
       };
     default:

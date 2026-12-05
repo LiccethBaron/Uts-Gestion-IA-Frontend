@@ -20,9 +20,9 @@ const ROLE_PERMISSIONS_SUMMARY: Record<RoleName, { title: string; items: string[
   SUBADMINISTRADOR: {
     title: 'Permisos de Subadministrador (RBAC)',
     items: [
-      'Editar y mantener metadatos y vigencia documental (CU07).',
-      'Vincular y asociar archivos oficiales desde Dropbox (CU08).',
-      'Consultar métricas y registros de auditoría (CU09).',
+      'Editar y mantener metadatos y vigencia documental.',
+      'Vincular y asociar archivos oficiales desde Dropbox.',
+      'Consultar métricas y registros de auditoría.',
     ],
   },
   ADMINISTRADOR: {

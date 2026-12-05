@@ -11,6 +11,7 @@ import {
   DocumentSortBy,
   ExtractionStatus,
   FolderItem,
+  ReindexDocumentResponse,
   SortOrder,
 } from '../../types/document.types';
 import {
@@ -39,9 +40,10 @@ const EXTRACTION_STATUS_OPTIONS: ReadonlyArray<{
   value: ExtractionStatus;
   label: string;
 }> = [
+  { value: 'VECTORIZADO', label: 'Vectorizado' },
   { value: 'RECONOCIDO', label: 'Reconocido' },
   { value: 'REINDEXAR', label: 'Pendiente reindexar' },
-  { value: 'DESCONOCIDO', label: 'Desconocido' },
+  { value: 'DESCONOCIDO', label: 'Error lectura / Sin texto' },
 ];
 
 const SORT_OPTIONS: ReadonlyArray<{
@@ -103,9 +105,10 @@ export function AdminDocumentsClient() {
   const [viewingDoc, setViewingDoc] = useState<DocumentItem | null>(null);
   const [editingDoc, setEditingDoc] = useState<DocumentItem | null>(null);
   const [deletingDoc, setDeletingDoc] = useState<DocumentItem | null>(null);
+  const [reindexingId, setReindexingId] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
+    type: 'success' | 'warning' | 'error';
     message: string;
   } | null>(null);
 
@@ -196,6 +199,45 @@ export function AdminDocumentsClient() {
     });
   };
 
+  const applyReindexFeedback = (docName: string, response: ReindexDocumentResponse) => {
+    const { estadoExtraccion, totalVectores, modoEmbedding, mensajeError } = response.data;
+    if (estadoExtraccion === 'VECTORIZADO') {
+      const modeNote =
+        modoEmbedding === 'mock' ? ' (modo simulado: configura GEMINI_API_KEY en el backend)' : '';
+      setFeedback({
+        type: modoEmbedding === 'mock' ? 'warning' : 'success',
+        message: `"${docName}" vectorizado correctamente (${totalVectores} fragmentos)${modeNote}.`,
+      });
+    } else {
+      setFeedback({
+        type: 'warning',
+        message: `"${docName}" quedó marcado como DESCONOCIDO: ${
+          mensajeError || 'no fue posible extraer texto legible del archivo.'
+        }`,
+      });
+    }
+    refetch();
+  };
+
+  const handleReindexDocument = async (doc: DocumentItem) => {
+    if (reindexingId) return;
+    setReindexingId(doc.id);
+    try {
+      const response = await documentService.triggerReindex(doc.id);
+      applyReindexFeedback(doc.nombre, response);
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : `No fue posible reindexar el documento "${doc.nombre}".`,
+      });
+    } finally {
+      setReindexingId(null);
+    }
+  };
+
   const handleSortChange = (rawValue: string) => {
     const [nextSortBy, nextSortOrder] = rawValue.split(':') as [DocumentSortBy, SortOrder];
     updateFilter('sortBy', nextSortBy);
@@ -284,7 +326,9 @@ export function AdminDocumentsClient() {
           className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-xs ${
             feedback.type === 'success'
               ? 'border-[#D2DF72] bg-[#F4F8D3] text-[#121513]'
-              : 'border-red-200 bg-red-50 text-red-800'
+              : feedback.type === 'warning'
+                ? 'border-amber-200 bg-amber-50 text-amber-900'
+                : 'border-red-200 bg-red-50 text-red-800'
           }`}
         >
           <span>{feedback.message}</span>
@@ -723,6 +767,21 @@ export function AdminDocumentsClient() {
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
+                            disabled={reindexingId !== null}
+                            onClick={() => void handleReindexDocument(doc)}
+                            aria-label={`Reindexar ${doc.nombre}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium border border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                          >
+                            {reindexingId === doc.id && (
+                              <span
+                                className="h-2.5 w-2.5 rounded-full border-2 border-emerald-700 border-t-transparent animate-spin"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>{reindexingId === doc.id ? 'Indexando...' : 'Reindexar'}</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setViewingDoc(doc)}
                             aria-label={`Ver detalle de ${doc.nombre}`}
                             className="px-2.5 py-1 rounded text-[11px] font-medium border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition"
@@ -812,6 +871,7 @@ export function AdminDocumentsClient() {
           onClose={() => setViewingDoc(null)}
           onEdit={(doc) => setEditingDoc(doc)}
           onDelete={(doc) => setDeletingDoc(doc)}
+          onReindexed={(response) => applyReindexFeedback(viewingDoc.nombre, response)}
         />
       )}
 

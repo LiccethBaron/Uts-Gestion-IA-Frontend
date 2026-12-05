@@ -3,6 +3,23 @@ import { SearchQueryDTO, SearchResponse, DocumentItem } from '../types/document.
 import { sanitizeSearchQuery } from '../utils/sanitize';
 
 /**
+ * Agrupa resultados por documento conservando el fragmento con mayor score de similitud.
+ * Evita tarjetas repetidas y colisiones de claves React cuando un documento tiene múltiples chunks.
+ */
+function deduplicateSearchResults(items: DocumentItem[]): DocumentItem[] {
+  const bestByDocId = new Map<string, DocumentItem>();
+
+  for (const item of items) {
+    const existing = bestByDocId.get(item.id);
+    if (!existing || item.scoreSimilitud > existing.scoreSimilitud) {
+      bestByDocId.set(item.id, item);
+    }
+  }
+
+  return Array.from(bestByDocId.values());
+}
+
+/**
  * Servicio para el Módulo de Búsqueda y Recuperación Documental (CU01, CU02, RF-01, RF-02, RF-05).
  */
 export const searchService = {
@@ -12,7 +29,7 @@ export const searchService = {
   async searchDocuments(params: SearchQueryDTO): Promise<SearchResponse> {
     const sanitizedQuery = sanitizeSearchQuery(params.q);
 
-    return apiClient.get<SearchResponse>('/search', {
+    const response = await apiClient.get<SearchResponse>('/search', {
       q: sanitizedQuery,
       tipo: params.tipo,
       formato: params.formato,
@@ -22,6 +39,13 @@ export const searchService = {
       offset: params.offset ?? 0,
       modo: params.modo ?? 'semantico',
     });
+
+    const deduplicated = deduplicateSearchResults(response.data ?? []);
+    return {
+      ...response,
+      data: deduplicated,
+      count: deduplicated.length,
+    };
   },
 
   /**

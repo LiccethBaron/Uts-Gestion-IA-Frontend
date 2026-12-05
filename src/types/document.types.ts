@@ -7,7 +7,7 @@ export type DocumentFormat = 'pdf' | 'docx' | 'xlsx' | 'doc' | 'xls';
 
 export type SearchMode = 'semantico' | 'convencional';
 
-export type ExtractionStatus = 'RECONOCIDO' | 'DESCONOCIDO' | 'REINDEXAR';
+export type ExtractionStatus = 'VECTORIZADO' | 'RECONOCIDO' | 'DESCONOCIDO' | 'REINDEXAR';
 
 export type DocumentSortBy =
   | 'createdAt'
@@ -122,6 +122,23 @@ export interface DeleteDocumentResponse {
   success: boolean;
   message: string;
   data: DeleteDocumentResult;
+}
+
+export type ReindexEmbeddingMode = 'live' | 'mock';
+
+export interface ReindexDocumentData {
+  documentoId: string;
+  estadoExtraccion: 'VECTORIZADO' | 'DESCONOCIDO';
+  totalVectores: number;
+  chunksGenerados: number;
+  modoEmbedding: ReindexEmbeddingMode;
+  mensajeError?: string;
+}
+
+export interface ReindexDocumentResponse {
+  success: boolean;
+  message: string;
+  data: ReindexDocumentData;
 }
 
 export interface SearchQueryDTO {

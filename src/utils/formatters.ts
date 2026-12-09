@@ -1,4 +1,4 @@
-import { DocumentFormat } from '../types/document.types';
+import { DocumentFormat, SearchMode } from '../types/document.types';
 import { env } from '../config/env';
 
 /**
@@ -14,30 +14,64 @@ export function formatSimilarityScore(score: number): string {
  * Devuelve la clasificación cualitativa y clases Tailwind asociadas al umbral de IA.
  * Regla IA-02: score < 0.60 se considera baja afinidad.
  */
-export function getSimilarityLevel(score: number): {
+export function getSimilarityLevel(
+  score: number,
+  threshold: number = env.SIMILARITY_THRESHOLD
+): {
   label: string;
   badgeClass: string;
   progressClass: string;
 } {
   if (score >= 0.85) {
     return {
-      label: 'Alto similitud',
+      label: 'Alta afinidad',
       badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
       progressClass: 'bg-emerald-600',
     };
   }
-  if (score >= env.SIMILARITY_THRESHOLD) {
+  if (score >= threshold) {
     return {
-      label: 'Similitud',
+      label: 'Afinidad moderada',
       badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
       progressClass: 'bg-blue-600',
     };
   }
   return {
-    label: 'Baja similitud',
+    label: 'Baja afinidad',
     badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
     progressClass: 'bg-slate-400',
   };
+}
+
+/**
+ * Devuelve etiqueta legible y estilos para el modo de búsqueda utilizado por el motor.
+ */
+export function getSearchModeMeta(mode?: SearchMode): {
+  label: string;
+  shortLabel: string;
+  badgeClass: string;
+} {
+  switch (mode) {
+    case 'hibrido':
+      return {
+        label: 'Híbrida (IA + Texto)',
+        shortLabel: 'Híbrida',
+        badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      };
+    case 'semantico':
+      return {
+        label: 'Semántica (IA Vectorial)',
+        shortLabel: 'Semántica',
+        badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
+      };
+    case 'convencional':
+    default:
+      return {
+        label: 'Convencional (Palabras clave / Filtros)',
+        shortLabel: 'Convencional',
+        badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+      };
+  }
 }
 
 /**

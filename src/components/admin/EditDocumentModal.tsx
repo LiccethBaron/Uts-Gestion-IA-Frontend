@@ -190,9 +190,6 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
   const validateForm = (): boolean => {
     const errors: Partial<Record<FormField, string>> = {};
 
-    if (!codigoDocumental.trim()) {
-      errors.codigoDocumental = 'El código documental no puede quedar vacío.';
-    }
     if (nombre.trim().length < 3) {
       errors.nombre = 'El nombre debe tener al menos 3 caracteres.';
     }
@@ -235,7 +232,7 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
 
     try {
       const payload: UpdateDocumentMetadataPayload = {
-        codigoDocumental: codigoDocumental.trim(),
+        codigoDocumental: codigoDocumental.trim() || null,
         nombre: nombre.trim(),
         descripcion: descripcion.trim(),
         tipo: resolvedTipo,
@@ -325,7 +322,8 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
                 htmlFor="edit-codigo"
                 className="block text-xs font-semibold text-slate-700 mb-1"
               >
-                Código Documental <span className="text-red-600">*</span>
+                Código Documental{' '}
+                <span className="font-normal text-slate-400">(Opcional)</span>
               </label>
               <input
                 id="edit-codigo"
@@ -335,6 +333,7 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
                   setCodigoDocumental(e.target.value);
                   clearFieldError('codigoDocumental');
                 }}
+                placeholder="Ej. MAN-SGC-005 (opcional si no aplica)"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
               />
               {fieldErrors.codigoDocumental && (

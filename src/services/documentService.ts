@@ -293,7 +293,7 @@ export const documentService = {
   async createDocument(payload: CreateDocumentPayload): Promise<DocumentItem> {
     const baseFields: Record<string, string | number | undefined> = {
       carpetaId: payload.carpetaId,
-      codigoDocumental: payload.codigoDocumental.trim(),
+      codigoDocumental: payload.codigoDocumental?.trim() || undefined,
       nombre: payload.nombre.trim(),
       descripcion: payload.descripcion.trim(),
       formato: payload.formato,
@@ -327,9 +327,15 @@ export const documentService = {
     documentId: string,
     payload: UpdateDocumentMetadataPayload
   ): Promise<DocumentItem> {
+    const normalizedCodigoDocumental: string | null | undefined =
+      payload.codigoDocumental === undefined
+        ? undefined
+        : payload.codigoDocumental === null || payload.codigoDocumental.trim() === ''
+          ? null
+          : payload.codigoDocumental.trim();
+
     const fields: Record<string, string | number | undefined> = {
       carpetaId: payload.carpetaId,
-      codigoDocumental: payload.codigoDocumental?.trim(),
       nombre: payload.nombre?.trim(),
       descripcion: payload.descripcion?.trim(),
       tipo: payload.tipo?.trim(),
@@ -342,6 +348,9 @@ export const documentService = {
 
     if (payload.file) {
       const formData = buildDocumentFormData(fields, payload.file);
+      if (normalizedCodigoDocumental !== undefined) {
+        formData.append('codigoDocumental', normalizedCodigoDocumental ?? '');
+      }
       const response = await apiClient.patch<{
         success: boolean;
         data: BackendDocumentRecord;
@@ -351,9 +360,15 @@ export const documentService = {
       return mapBackendDocumentToItem(response.data);
     }
 
-    const jsonBody = Object.fromEntries(
-      Object.entries(fields).filter(([, value]) => value !== undefined && value !== '')
+    const jsonBody: Record<string, string | number | null> = Object.fromEntries(
+      Object.entries(fields).filter(
+        (entry): entry is [string, string | number] =>
+          entry[1] !== undefined && entry[1] !== ''
+      )
     );
+    if (normalizedCodigoDocumental !== undefined) {
+      jsonBody.codigoDocumental = normalizedCodigoDocumental;
+    }
 
     const response = await apiClient.patch<{
       success: boolean;

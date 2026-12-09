@@ -9,6 +9,40 @@ interface SearchBarProps {
   mode: SearchMode;
   onModeChange: (mode: SearchMode) => void;
   isLoading?: boolean;
+  isQueryTooShort?: boolean;
+}
+
+const MODE_OPTIONS: ReadonlyArray<{
+  value: SearchMode;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'hibrido',
+    label: 'Híbrida (IA + Texto)',
+    description: 'Combina similitud semántica con coincidencia exacta en metadatos y contenido',
+  },
+  {
+    value: 'semantico',
+    label: 'Semántica (IA)',
+    description: 'Búsqueda vectorial por significado (umbral mínimo 60%)',
+  },
+  {
+    value: 'convencional',
+    label: 'Convencional',
+    description: 'Búsqueda directa por palabras clave, código y filtros sin requerir vectores',
+  },
+];
+
+function getPlaceholderForMode(mode: SearchMode): string {
+  switch (mode) {
+    case 'hibrido':
+      return 'Escribe una pregunta en lenguaje natural, palabra clave o código (ej. "solicitud de grado", "F-DC-125")...';
+    case 'semantico':
+      return 'Describe en lenguaje natural lo que necesitas (ej. "requisitos de trabajo de grado en modalidad investigación")...';
+    case 'convencional':
+      return 'Busca por palabras clave, código documental, nombre oficial o descripción...';
+  }
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
@@ -17,11 +51,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   mode,
   onModeChange,
   isLoading = false,
+  isQueryTooShort = false,
 }) => {
   return (
     <div className="w-full space-y-3">
       {/* Contenedor del Input */}
       <div className="relative flex items-center">
+        <label htmlFor="public-document-search" className="sr-only">
+          Buscar documentos institucionales UTS
+        </label>
+
         {/* Icono de Lupa */}
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -35,14 +74,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         </div>
 
         <input
+          id="public-document-search"
           type="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder={
-            mode === 'semantico'
-              ? 'Describe en lenguaje natural lo que necesitas (ej. "requisitos de grado de tecnología en sistemas")...'
-              : 'Busca por palabras exactas, código documental o nombre oficial...'
-          }
+          placeholder={getPlaceholderForMode(mode)}
+          aria-describedby={isQueryTooShort ? 'search-min-length-hint' : undefined}
           className="w-full rounded-xl border border-[#D4DACF] bg-white py-3.5 pl-11 pr-24 text-sm text-[#121513] placeholder:text-[#878787] shadow-xs transition focus:border-[#006837] focus:outline-none focus:ring-2 focus:ring-[#C3D730]/50"
         />
 
@@ -54,6 +91,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
+              aria-label="Buscando documentos"
             >
               <circle
                 className="opacity-25"
@@ -75,7 +113,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             <button
               type="button"
               onClick={() => onQueryChange('')}
-              className="rounded p-1 text-slate-400 hover:text-slate-600 focus:outline-none"
+              className="rounded p-1 text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               title="Borrar consulta"
               aria-label="Borrar consulta"
             >
@@ -92,36 +130,52 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         </div>
       </div>
 
+      {isQueryTooShort && (
+        <p id="search-min-length-hint" className="text-xs text-amber-700 px-1">
+          Escribe al menos 2 caracteres para ejecutar la búsqueda por texto.
+        </p>
+      )}
+
       {/* Selector de Modo de Búsqueda */}
-      <div className="flex items-center justify-between text-xs text-slate-600 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600 px-1">
         <span className="font-medium">Modo de consulta:</span>
-        <div className="inline-flex rounded-lg border border-[#E2E7DC] bg-[#ECEFE8] p-0.5">
-          <button
-            type="button"
-            onClick={() => onModeChange('semantico')}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-semibold transition ${
-              mode === 'semantico'
-                ? 'bg-[#121513] text-[#C3D730] shadow-xs'
-                : 'text-slate-600 hover:text-[#121513]'
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-[#C3D730] animate-pulse" />
-            Semántica (IA Vectorial)
-          </button>
-          <button
-            type="button"
-            onClick={() => onModeChange('convencional')}
-            className={`rounded-md px-3 py-1 font-semibold transition ${
-              mode === 'convencional'
-                ? 'bg-white text-[#121513] shadow-xs'
-                : 'text-slate-600 hover:text-[#121513]'
-            }`}
-          >
-            Convencional (FTS)
-          </button>
+        <div
+          role="group"
+          aria-label="Seleccionar modo de búsqueda"
+          className="inline-flex flex-wrap rounded-lg border border-[#E2E7DC] bg-[#ECEFE8] p-0.5 gap-0.5"
+        >
+          {MODE_OPTIONS.map((option) => {
+            const isSelected = mode === option.value;
+            const isAiMode = option.value === 'hibrido' || option.value === 'semantico';
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={isSelected}
+                title={option.description}
+                onClick={() => onModeChange(option.value)}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
+                  isSelected
+                    ? isAiMode
+                      ? 'bg-[#121513] text-[#C3D730] shadow-xs'
+                      : 'bg-white text-[#121513] shadow-xs'
+                    : 'text-slate-600 hover:text-[#121513]'
+                }`}
+              >
+                {isAiMode && (
+                  <span
+                    aria-hidden="true"
+                    className={`w-2 h-2 rounded-full ${
+                      isSelected ? 'bg-[#C3D730] animate-pulse' : 'bg-emerald-600/60'
+                    }`}
+                  />
+                )}
+                <span>{option.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
   );
 };
-

@@ -1,10 +1,11 @@
 import { apiClient } from './apiClient';
+import { documentService } from './documentService';
 import { SearchQueryDTO, SearchResponse, DocumentItem } from '../types/document.types';
 import { sanitizeSearchQuery } from '../utils/sanitize';
 
 /**
  * Agrupa resultados por documento conservando el fragmento con mayor score de similitud.
- * Evita tarjetas repetidas y colisiones de claves React cuando un documento tiene múltiples chunks.
+ * Evita tarjetas repetidas y colisiones de claves React como salvaguarda defensiva.
  */
 function deduplicateSearchResults(items: DocumentItem[]): DocumentItem[] {
   const bestByDocId = new Map<string, DocumentItem>();
@@ -24,38 +25,53 @@ function deduplicateSearchResults(items: DocumentItem[]): DocumentItem[] {
  */
 export const searchService = {
   /**
-   * Ejecuta búsqueda semántica o convencional con filtros facetados.
+   * Ejecuta búsqueda híbrida, semántica o convencional con filtros facetados y paginación.
    */
-  async searchDocuments(params: SearchQueryDTO): Promise<SearchResponse> {
-    const sanitizedQuery = sanitizeSearchQuery(params.q);
+  async searchDocuments(
+    params: SearchQueryDTO,
+    options?: { signal?: AbortSignal }
+  ): Promise<SearchResponse> {
+    const sanitizedQuery = params.q ? sanitizeSearchQuery(params.q) : '';
 
-    const response = await apiClient.get<SearchResponse>('/search', {
-      q: sanitizedQuery,
-      tipo: params.tipo,
-      formato: params.formato,
-      anio: params.anio,
-      carpetaId: params.carpetaId,
-      limit: params.limit ?? 10,
-      offset: params.offset ?? 0,
-      modo: params.modo ?? 'semantico',
-    });
+    const response = await apiClient.get<SearchResponse>(
+      '/search',
+      {
+        q: sanitizedQuery || undefined,
+        modo: params.modo ?? 'hibrido',
+        carpetaId: params.carpetaId || undefined,
+        includeSubfolders: params.carpetaId
+          ? params.includeSubfolders
+            ? 'true'
+            : 'false'
+          : undefined,
+        tipo: params.tipo?.trim() || undefined,
+        formato: params.formato || undefined,
+        anio: params.anio,
+        page: params.page,
+        limit: params.limit ?? 10,
+        offset: params.offset,
+      },
+      {
+        signal: options?.signal,
+      }
+    );
 
     const deduplicated = deduplicateSearchResults(response.data ?? []);
     return {
       ...response,
       data: deduplicated,
       count: deduplicated.length,
+      total: response.total ?? response.pagination?.total ?? deduplicated.length,
     };
   },
 
   /**
-   * Recupera el detalle completo y metadatos de un documento específico (CU03).
+   * Recupera el detalle completo y metadatos verificados de un documento específico (CU03 / PDG-46).
    */
-  async getDocumentDetail(documentId: string): Promise<DocumentItem> {
-    const response = await apiClient.get<{ success: boolean; data: DocumentItem }>(
-      `/documents/${documentId}`
-    );
-    return response.data;
+  async getDocumentDetail(
+    documentId: string,
+    options?: { signal?: AbortSignal }
+  ): Promise<DocumentItem> {
+    return documentService.getDocumentDetail(documentId, options);
   },
 };
-

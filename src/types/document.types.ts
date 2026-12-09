@@ -5,7 +5,17 @@
 
 export type DocumentFormat = 'pdf' | 'docx' | 'xlsx' | 'doc' | 'xls';
 
-export type SearchMode = 'semantico' | 'convencional';
+export type SearchMode = 'hibrido' | 'semantico' | 'convencional';
+
+export type AffinityLevel = 'ALTA' | 'MEDIA' | 'BAJA';
+
+export interface SearchRelevanceDetail {
+  scoreSimilitud: number;
+  scoreSemantico: number | null;
+  scoreLexico: number | null;
+  cumpleUmbral: boolean;
+  nivelAfinidad: AffinityLevel;
+}
 
 export type ExtractionStatus = 'VECTORIZADO' | 'RECONOCIDO' | 'DESCONOCIDO' | 'REINDEXAR';
 
@@ -64,7 +74,13 @@ export interface DocumentItem {
   estaExcluido: boolean;
   esVigente: boolean;
   scoreSimilitud: number;
+  fragmentoTexto?: string | null;
+  extractoVerificado?: string | null;
+  numeroChunk?: number | null;
   justificacion?: string;
+  evidenciaSuficiente?: boolean;
+  modoCoincidencia?: SearchMode;
+  relevancia?: SearchRelevanceDetail;
   estadoExtraccion?: ExtractionStatus | string;
   documentosLectura?: DocumentReadingRecord[];
   totalVectores?: number;
@@ -142,20 +158,63 @@ export interface ReindexDocumentResponse {
 }
 
 export interface SearchQueryDTO {
-  q: string;
+  q?: string;
   tipo?: string;
   formato?: DocumentFormat;
   anio?: number;
   carpetaId?: string;
+  includeSubfolders?: boolean;
+  page?: number;
   limit?: number;
   offset?: number;
   modo?: SearchMode;
 }
 
+export interface SearchPagination {
+  page: number;
+  limit: number;
+  offset: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface SearchAppliedFilters {
+  q: string | null;
+  modo: SearchMode;
+  carpetaId: string | null;
+  includeSubfolders: boolean;
+  tipo: string | null;
+  formato: DocumentFormat | null;
+  anio: number | null;
+}
+
+export interface SearchFolderBreadcrumb {
+  id: string;
+  carpetaPadreId: string | null;
+  nombre: string;
+  rutaCompleta: string;
+}
+
+export interface SearchFolderItem extends SearchFolderBreadcrumb {
+  totalSubcarpetas: number;
+  totalDocumentos: number;
+  totalDocumentosRecursivo: number;
+}
+
 export interface SearchResponse {
   success: boolean;
+  modo?: SearchMode;
+  modoSolicitado?: SearchMode;
+  umbralSimilitud?: number;
   count: number;
   total?: number;
+  pagination?: SearchPagination;
+  filters?: SearchAppliedFilters;
+  currentFolder?: SearchFolderItem | null;
+  breadcrumbs?: SearchFolderBreadcrumb[];
+  carpetas?: SearchFolderItem[];
   data: DocumentItem[];
   tiempoRespuestaMs?: number;
 }
@@ -210,7 +269,7 @@ export interface SyncLogItem {
 
 export interface CreateDocumentPayload {
   carpetaId: string;
-  codigoDocumental: string;
+  codigoDocumental?: string | null;
   nombre: string;
   descripcion: string;
   formato: DocumentFormat;
@@ -224,7 +283,7 @@ export interface CreateDocumentPayload {
 
 export interface UpdateDocumentMetadataPayload {
   carpetaId?: string;
-  codigoDocumental?: string;
+  codigoDocumental?: string | null;
   nombre?: string;
   descripcion?: string;
   tipo?: string;

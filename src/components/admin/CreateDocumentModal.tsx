@@ -168,9 +168,6 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
   const validateForm = (): boolean => {
     const errors: Partial<Record<FormField, string>> = {};
 
-    if (!codigoDocumental.trim()) {
-      errors.codigoDocumental = 'El código documental es obligatorio.';
-    }
     if (nombre.trim().length < 3) {
       errors.nombre = 'El nombre debe tener al menos 3 caracteres.';
     }
@@ -218,7 +215,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
     try {
       const payload: CreateDocumentPayload = {
         carpetaId,
-        codigoDocumental: codigoDocumental.trim(),
+        codigoDocumental: codigoDocumental.trim() || undefined,
         nombre: nombre.trim(),
         descripcion: descripcion.trim(),
         formato,
@@ -305,7 +302,8 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
                 htmlFor="create-codigo"
                 className="block text-xs font-semibold text-slate-700 mb-1"
               >
-                Código Documental <span className="text-red-600">*</span>
+                Código Documental{' '}
+                <span className="font-normal text-slate-400">(Opcional)</span>
               </label>
               <input
                 id="create-codigo"
@@ -315,7 +313,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
                   setCodigoDocumental(e.target.value);
                   clearFieldError('codigoDocumental');
                 }}
-                placeholder="Ej. MAN-SGC-005"
+                placeholder="Ej. MAN-SGC-005 (opcional si no aplica)"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
               />
               {fieldErrors.codigoDocumental && (

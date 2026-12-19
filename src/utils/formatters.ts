@@ -1,4 +1,5 @@
-import { DocumentFormat } from '../types/document.types';
+import { DocumentFormat, SearchMode } from '../types/document.types';
+import { env } from '../config/env';
 
 /**
  * Convierte un score de similitud coseno (0.0 a 1.0) en formato de porcentaje legible.
@@ -13,7 +14,10 @@ export function formatSimilarityScore(score: number): string {
  * Devuelve la clasificación cualitativa y clases Tailwind asociadas al umbral de IA.
  * Regla IA-02: score < 0.60 se considera baja afinidad.
  */
-export function getSimilarityLevel(score: number): {
+export function getSimilarityLevel(
+  score: number,
+  threshold: number = env.SIMILARITY_THRESHOLD
+): {
   label: string;
   badgeClass: string;
   progressClass: string;
@@ -25,7 +29,7 @@ export function getSimilarityLevel(score: number): {
       progressClass: 'bg-emerald-600',
     };
   }
-  if (score >= 0.60) {
+  if (score >= threshold) {
     return {
       label: 'Afinidad moderada',
       badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -37,6 +41,37 @@ export function getSimilarityLevel(score: number): {
     badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
     progressClass: 'bg-slate-400',
   };
+}
+
+/**
+ * Devuelve etiqueta legible y estilos para el modo de búsqueda utilizado por el motor.
+ */
+export function getSearchModeMeta(mode?: SearchMode): {
+  label: string;
+  shortLabel: string;
+  badgeClass: string;
+} {
+  switch (mode) {
+    case 'hibrido':
+      return {
+        label: 'Híbrida (IA + Texto)',
+        shortLabel: 'Híbrida',
+        badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      };
+    case 'semantico':
+      return {
+        label: 'Semántica (IA Vectorial)',
+        shortLabel: 'Semántica',
+        badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
+      };
+    case 'convencional':
+    default:
+      return {
+        label: 'Convencional (Palabras clave / Filtros)',
+        shortLabel: 'Convencional',
+        badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+      };
+  }
 }
 
 /**
@@ -70,6 +105,60 @@ export function formatLocalizedDate(isoDate?: string): string {
     }).format(new Date(isoDate));
   } catch {
     return isoDate;
+  }
+}
+
+/**
+ * Formatea fechas y horas ISO a formato institucional legible en español.
+ */
+export function formatLocalizedDateTime(isoDate?: string): string {
+  if (!isoDate) return 'No registrada';
+  try {
+    return new Intl.DateTimeFormat('es-CO', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(isoDate));
+  } catch {
+    return isoDate;
+  }
+}
+
+/**
+ * Devuelve etiqueta y clases Tailwind para el estado de lectura/extracción del documento.
+ */
+export function getExtractionStatusMeta(status?: string): {
+  label: string;
+  badgeClass: string;
+} {
+  switch (status?.toUpperCase()) {
+    case 'VECTORIZADO':
+      return {
+        label: 'Vectorizado',
+        badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+      };
+    case 'RECONOCIDO':
+      return {
+        label: 'Reconocido',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      };
+    case 'REINDEXAR':
+      return {
+        label: 'Pendiente reindexar',
+        badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+      };
+    case 'DESCONOCIDO':
+      return {
+        label: 'Error lectura / Sin texto',
+        badgeClass: 'bg-red-50 text-red-700 border-red-200',
+      };
+    default:
+      return {
+        label: 'Sin lectura',
+        badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+      };
   }
 }
 

@@ -9,8 +9,9 @@ export interface User {
   nombreCompleto: string;
   email: string;
   rol: RoleName;
-  estadoActivo: boolean;
+  estadoActivo?: boolean;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface LoginCredentials {
@@ -18,11 +19,24 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface LoginPayload {
+  token: string;
+  tokenType?: 'Bearer';
+  expiresIn?: string;
+  user: User;
+}
+
 export interface LoginResponse {
   success: boolean;
-  token: string;
-  user: User;
+  data?: LoginPayload;
+  token?: string;
+  user?: User;
   message?: string;
+}
+
+export interface MeResponse {
+  success: boolean;
+  data: User;
 }
 
 export interface AuthState {
@@ -31,4 +45,3 @@ export interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
 }
-

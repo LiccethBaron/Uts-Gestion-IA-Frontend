@@ -23,11 +23,6 @@ const MODE_OPTIONS: ReadonlyArray<{
     description: 'Combina similitud semántica con coincidencia exacta en metadatos y contenido',
   },
   {
-    value: 'semantico',
-    label: 'Semántica (IA)',
-    description: 'Búsqueda vectorial por significado (umbral mínimo 60%)',
-  },
-  {
     value: 'convencional',
     label: 'Convencional',
     description: 'Búsqueda directa por palabras clave, código y filtros sin requerir vectores',

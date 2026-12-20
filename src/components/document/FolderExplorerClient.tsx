@@ -17,16 +17,14 @@ import { DeleteFolderModal } from '../admin/DeleteFolderModal';
 import { EditFolderModal } from '../admin/EditFolderModal';
 import { FolderDetailPanel } from './FolderDetailPanel';
 import { FolderTree } from './FolderTree';
+import { useToast } from '../../hooks/useToast';
 
 export function FolderExplorerClient() {
+  const toast = useToast();
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
 
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -101,22 +99,19 @@ export function FolderExplorerClient() {
     setIsRefreshing(true);
     try {
       const nextTree = await fetchLatestTree(true);
-      setFeedback({
-        type: 'success',
-        message: `Estructura sincronizada con Dropbox (${nextTree.folderById.size} directorios disponibles).`,
-      });
+      toast.success(
+        `Estructura sincronizada con Dropbox (${nextTree.folderById.size} directorios disponibles).`
+      );
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        message:
-          err instanceof Error
-            ? err.message
-            : 'No fue posible sincronizar las carpetas con Dropbox.',
-      });
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'No fue posible sincronizar las carpetas con Dropbox.'
+      );
     } finally {
       setIsRefreshing(false);
     }
-  }, [fetchLatestTree]);
+  }, [fetchLatestTree, toast]);
 
   const treeData = useMemo(() => buildFolderTree(folders), [folders]);
 
@@ -206,10 +201,9 @@ export function FolderExplorerClient() {
 
   const handleFolderCreated = useCallback(
     async (created: FolderItem) => {
-      setFeedback({
-        type: 'success',
-        message: `Carpeta «${created.nombre}» creada en Dropbox y registrada correctamente.`,
-      });
+      toast.success(
+        `Carpeta «${created.nombre}» creada en Dropbox y registrada correctamente.`
+      );
       setSelectedFolderId(created.id);
 
       try {
@@ -219,15 +213,14 @@ export function FolderExplorerClient() {
         setFolders((prev) => [...prev, created]);
       }
     },
-    [expandAncestorsForFolder, fetchLatestTree]
+    [expandAncestorsForFolder, fetchLatestTree, toast]
   );
 
   const handleFolderUpdated = useCallback(
     async (updated: FolderItem) => {
-      setFeedback({
-        type: 'success',
-        message: `Carpeta «${updated.nombre}» actualizada y sincronizada correctamente.`,
-      });
+      toast.success(
+        `Carpeta «${updated.nombre}» actualizada y sincronizada correctamente.`
+      );
       setSelectedFolderId(updated.id);
 
       try {
@@ -239,16 +232,15 @@ export function FolderExplorerClient() {
         );
       }
     },
-    [expandAncestorsForFolder, fetchLatestTree]
+    [expandAncestorsForFolder, fetchLatestTree, toast]
   );
 
   const handleFolderDeleted = useCallback(
     async (deleted: FolderItem) => {
       const fallbackId = deleted.carpetaPadreId ?? treeData.rootContainer?.id ?? null;
-      setFeedback({
-        type: 'success',
-        message: `Carpeta «${deleted.nombre}» eliminada de Dropbox y de la base de datos.`,
-      });
+      toast.success(
+        `Carpeta «${deleted.nombre}» eliminada de Dropbox y de la base de datos.`
+      );
 
       try {
         const nextTree = await fetchLatestTree(false);
@@ -262,7 +254,7 @@ export function FolderExplorerClient() {
         setFolders((prev) => prev.filter((item) => item.id !== deleted.id));
       }
     },
-    [fetchLatestTree, treeData.rootContainer?.id]
+    [fetchLatestTree, toast, treeData.rootContainer?.id]
   );
 
   const excludedIdsForEdit = useMemo(() => {
@@ -321,7 +313,7 @@ export function FolderExplorerClient() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Barra superior de acciones del módulo */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E7DC] bg-white px-4 py-3 shadow-xs">
         <p className="text-xs text-slate-600">
@@ -369,27 +361,6 @@ export function FolderExplorerClient() {
           </button>
         </div>
       </div>
-
-      {/* Banner de retroalimentación */}
-      {feedback && (
-        <div
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-xs ${
-            feedback.type === 'success'
-              ? 'border-[#D2DF72] bg-[#F4F8D3] text-[#121513]'
-              : 'border-red-200 bg-red-50 text-red-800'
-          }`}
-        >
-          <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="font-semibold hover:underline shrink-0"
-          >
-            Cerrar
-          </button>
-        </div>
-      )}
 
       {/* Árbol izquierdo + Panel derecho */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

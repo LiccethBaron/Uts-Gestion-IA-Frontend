@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { documentService } from '../../services/documentService';
 import { FolderItem } from '../../types/document.types';
 import { FolderHierarchySelector } from './FolderHierarchySelector';
+import { Input } from '../ui/Input';
 
 interface CreateFolderModalProps {
   folders: FolderItem[];
@@ -151,19 +152,19 @@ export const CreateFolderModal: React.FC<CreateFolderModalProps> = ({
             >
               Nombre de la carpeta <span className="text-red-600">*</span>
             </label>
-            <input
+            <Input
               id="create-folder-name"
               type="text"
               autoFocus
               maxLength={255}
               value={nombre}
               disabled={isSubmitting}
+              hasError={Boolean(nameError)}
               onChange={(e) => {
                 setNombre(e.target.value);
                 if (nameError) setNameError(null);
               }}
               placeholder="Ej. 07. ACTAS DE COMITÉ"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600 disabled:bg-slate-100"
             />
             <p className="mt-1 text-[11px] text-slate-500">
               Máximo 255 caracteres. No incluyas el carácter «/».

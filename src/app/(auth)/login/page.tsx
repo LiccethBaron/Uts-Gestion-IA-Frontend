@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../hooks/useAuth';
+import { Input } from '../../../components/ui/Input';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -160,7 +161,7 @@ function LoginForm() {
             <label htmlFor="email" className="block text-xs font-semibold text-slate-700 mb-1">
               Correo Institucional
             </label>
-            <input
+            <Input
               id="email"
               name="email"
               type="email"
@@ -169,19 +170,15 @@ function LoginForm() {
               autoFocus
               disabled={isSubmitting}
               value={email}
+              hasError={Boolean(fieldErrors.email)}
               onChange={(e) => {
                 setEmail(e.target.value);
                 if (clientError) setClientError(null);
                 if (authError) clearError();
               }}
-              aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
               placeholder="admin@correo.uts.edu.co"
-              className={`w-full rounded-lg border px-3.5 py-2.5 text-xs text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:bg-slate-50 disabled:text-slate-500 ${
-                fieldErrors.email
-                  ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
-                  : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600'
-              }`}
+              className="py-2.5"
             />
             {fieldErrors.email && (
               <p id="login-email-error" className="mt-1 text-[11px] text-red-600">
@@ -195,7 +192,7 @@ function LoginForm() {
               Contraseña
             </label>
             <div className="relative">
-              <input
+              <Input
                 id="password"
                 name="password"
                 type={showPassword ? 'text' : 'password'}
@@ -203,6 +200,7 @@ function LoginForm() {
                 autoComplete="current-password"
                 disabled={isSubmitting}
                 value={password}
+                hasError={Boolean(fieldErrors.password)}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (clientError) setClientError(null);
@@ -210,14 +208,9 @@ function LoginForm() {
                 }}
                 onKeyDown={handlePasswordKeyEvent}
                 onKeyUp={handlePasswordKeyEvent}
-                aria-invalid={Boolean(fieldErrors.password)}
                 aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
                 placeholder="••••••••"
-                className={`w-full rounded-lg border pl-3.5 pr-10 py-2.5 text-xs text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:bg-slate-50 disabled:text-slate-500 ${
-                  fieldErrors.password
-                    ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
-                    : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600'
-                }`}
+                className="py-2.5 pr-10"
               />
               <button
                 type="button"

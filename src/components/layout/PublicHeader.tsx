@@ -28,7 +28,7 @@ export function PublicHeader() {
               Base Documental
             </span>
             <span className="text-xs text-[#878787] truncate">
-              Unidades Tecnológicas de Santander
+              Universitaria Tecnológica de Santander
             </span>
           </div>
         </Link>

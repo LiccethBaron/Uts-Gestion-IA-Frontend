@@ -10,6 +10,8 @@ import {
 } from '../../types/document.types';
 import { UseSearchFilters } from '../../hooks/useSearch';
 import { getFormatBadgeClasses } from '../../utils/formatters';
+import { SelectDropdown, SelectDropdownOption } from '../ui/SelectDropdown';
+import { Input } from '../ui/Input';
 
 type ViewMode = 'grid' | 'list';
 
@@ -64,6 +66,11 @@ const TYPE_OPTIONS: readonly string[] = [
   'Acuerdo',
   'Política',
 ];
+
+const TYPE_DROPDOWN_OPTIONS: ReadonlyArray<SelectDropdownOption> = TYPE_OPTIONS.map((type) => ({
+  value: type === 'Todos los tipos' ? '' : type,
+  label: type,
+}));
 
 function formatSubfolderCount(count: number): string {
   return count === 1 ? '1 subcarpeta' : `${count} subcarpetas`;
@@ -290,54 +297,41 @@ export const ConventionalFolderBrowser: React.FC<ConventionalFolderBrowserProps>
         <div className="flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-end gap-3">
             {/* Formato */}
-            <div className="min-w-[155px]">
+            <div className="min-w-[165px]">
               <label
                 htmlFor="conv-filter-format"
                 className="block text-[11px] font-medium text-slate-600 mb-1"
               >
                 Formato
               </label>
-              <select
+              <SelectDropdown
                 id="conv-filter-format"
+                size="sm"
                 value={filters.formato || ''}
-                onChange={(e) =>
-                  onFilterChange('formato', (e.target.value as DocumentFormat) || undefined)
+                onChange={(val) =>
+                  onFilterChange('formato', (val as DocumentFormat) || undefined)
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 shadow-xs focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-              >
-                {FORMAT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                options={FORMAT_OPTIONS}
+                ariaLabel="Formato"
+              />
             </div>
 
             {/* Tipo Documental */}
-            <div className="min-w-[155px]">
+            <div className="min-w-[165px]">
               <label
                 htmlFor="conv-filter-type"
                 className="block text-[11px] font-medium text-slate-600 mb-1"
               >
                 Tipo Documental
               </label>
-              <select
+              <SelectDropdown
                 id="conv-filter-type"
-                value={filters.tipo || 'Todos los tipos'}
-                onChange={(e) =>
-                  onFilterChange(
-                    'tipo',
-                    e.target.value === 'Todos los tipos' ? undefined : e.target.value
-                  )
-                }
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 shadow-xs focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-              >
-                {TYPE_OPTIONS.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
+                size="sm"
+                value={filters.tipo || ''}
+                onChange={(val) => onFilterChange('tipo', val || undefined)}
+                options={TYPE_DROPDOWN_OPTIONS}
+                ariaLabel="Tipo Documental"
+              />
             </div>
 
             {/* Año */}
@@ -348,19 +342,16 @@ export const ConventionalFolderBrowser: React.FC<ConventionalFolderBrowserProps>
               >
                 Año
               </label>
-              <input
+              <Input
                 id="conv-filter-year"
                 type="number"
+                fieldSize="sm"
                 min={1980}
                 max={2100}
                 placeholder="Ej. 2026"
                 value={filters.anio ?? ''}
+                state={hasInvalidYearInput ? 'warning' : 'default'}
                 onChange={(e) => onFilterChange('anio', e.target.value || undefined)}
-                className={`w-full rounded-lg border bg-white px-2.5 py-1.5 text-xs text-slate-800 shadow-xs focus:outline-none focus:ring-1 ${
-                  hasInvalidYearInput
-                    ? 'border-amber-400 focus:border-amber-500 focus:ring-amber-500'
-                    : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600'
-                }`}
               />
             </div>
 

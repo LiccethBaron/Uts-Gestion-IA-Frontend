@@ -10,7 +10,7 @@ export interface AppEnv {
   readonly SIMILARITY_THRESHOLD: number;
 }
 
-const DEFAULT_API_URL = 'http://localhost:4000/api';
+const DEFAULT_API_URL = 'http://localhost:4173/api';
 const DEFAULT_SEARCH_DEBOUNCE_MS = 350;
 const DEFAULT_API_TIMEOUT_MS = 10000;
 const DEFAULT_SIMILARITY_THRESHOLD = 0.60;

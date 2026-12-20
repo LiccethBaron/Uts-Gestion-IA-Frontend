@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { documentService } from '../../services/documentService';
 import { FolderItem, UpdateFolderPayload } from '../../types/document.types';
 import { FolderHierarchySelector } from './FolderHierarchySelector';
+import { Input } from '../ui/Input';
 
 interface EditFolderModalProps {
   folder: FolderItem;
@@ -174,17 +175,17 @@ export const EditFolderModal: React.FC<EditFolderModalProps> = ({
             >
               Nombre de la carpeta <span className="text-red-600">*</span>
             </label>
-            <input
+            <Input
               id="edit-folder-name"
               type="text"
               maxLength={255}
               value={nombre}
               disabled={isSubmitting}
+              hasError={Boolean(nameError)}
               onChange={(e) => {
                 setNombre(e.target.value);
                 if (nameError) setNameError(null);
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600 disabled:bg-slate-100"
             />
             {nameError && <p className="mt-1 text-[11px] text-red-600">{nameError}</p>}
           </div>

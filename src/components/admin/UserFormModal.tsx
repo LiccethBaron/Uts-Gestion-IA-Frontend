@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { Modal } from '../ui/Modal';
+import { SelectDropdown, SelectDropdownOption } from '../ui/SelectDropdown';
+import { Input } from '../ui/Input';
 import {
   evaluatePasswordStrength,
   generateSecurePassword,
@@ -16,6 +18,19 @@ import type {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const USER_ROLE_OPTIONS: ReadonlyArray<SelectDropdownOption> = [
+  {
+    value: 'SUBADMINISTRADOR',
+    label: 'SUBADMINISTRADOR',
+    description: 'Gestión documental y auditoría',
+  },
+  {
+    value: 'ADMINISTRADOR',
+    label: 'ADMINISTRADOR',
+    description: 'Control total y gestión de usuarios',
+  },
+];
+
 const ROLE_PERMISSIONS_SUMMARY: Record<RoleName, { title: string; items: string[] }> = {
   SUBADMINISTRADOR: {
     title: 'Permisos de Subadministrador (RBAC)',
@@ -28,9 +43,9 @@ const ROLE_PERMISSIONS_SUMMARY: Record<RoleName, { title: string; items: string[
   ADMINISTRADOR: {
     title: 'Permisos de Administrador General (RBAC)',
     items: [
-      'Acceso total a gestión documental, métricas y auditoría (CU07–CU09).',
-      'Crear, editar y desactivar cuentas administrativas (CU06 / RF-11).',
-      'Disparar sincronización manual con Dropbox y pgvector (CU10–CU11).',
+      'Acceso total a gestión documental, métricas y auditoría',
+      'Crear, editar y desactivar cuentas administrativas',
+      'Disparar sincronización manual con Dropbox y pgvector ',
     ],
   },
 };
@@ -221,12 +236,13 @@ export function UserFormModal({
           <label htmlFor="user-full-name" className="block text-xs font-semibold text-slate-700 mb-1">
             Nombre Completo
           </label>
-          <input
+          <Input
             id="user-full-name"
             type="text"
             required
             disabled={isSubmitting}
             value={nombreCompleto}
+            hasError={Boolean(mergedFieldErrors.nombreCompleto)}
             onChange={(e) => {
               setNombreCompleto(e.target.value);
               if (localFieldErrors.nombreCompleto) {
@@ -238,12 +254,6 @@ export function UserFormModal({
               }
             }}
             placeholder="Ej. Ing. Laura Gómez Ramírez"
-            aria-invalid={Boolean(mergedFieldErrors.nombreCompleto)}
-            className={`w-full rounded-lg border px-3.5 py-2 text-xs text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-offset-1 ${
-              mergedFieldErrors.nombreCompleto
-                ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
-                : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600'
-            }`}
           />
           {mergedFieldErrors.nombreCompleto && (
             <p className="mt-1 text-[11px] text-red-600">{mergedFieldErrors.nombreCompleto}</p>
@@ -257,12 +267,13 @@ export function UserFormModal({
           </label>
           {mode === 'create' ? (
             <>
-              <input
+              <Input
                 id="user-email"
                 type="email"
                 required
                 disabled={isSubmitting}
                 value={email}
+                hasError={Boolean(mergedFieldErrors.email)}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (localFieldErrors.email) {
@@ -274,12 +285,6 @@ export function UserFormModal({
                   }
                 }}
                 placeholder="subadmin@correo.uts.edu.co"
-                aria-invalid={Boolean(mergedFieldErrors.email)}
-                className={`w-full rounded-lg border px-3.5 py-2 text-xs text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-offset-1 ${
-                  mergedFieldErrors.email
-                    ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
-                    : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600'
-                }`}
               />
               {mergedFieldErrors.email && (
                 <p className="mt-1 text-[11px] text-red-600">{mergedFieldErrors.email}</p>
@@ -297,16 +302,14 @@ export function UserFormModal({
           <label htmlFor="user-role" className="block text-xs font-semibold text-slate-700 mb-1">
             Rol Asignado
           </label>
-          <select
+          <SelectDropdown
             id="user-role"
             value={rol}
             disabled={isSubmitting || (mode === 'edit' && isSelf)}
-            onChange={(e) => setRol(e.target.value as RoleName)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-xs focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-1 disabled:bg-slate-100 disabled:text-slate-500"
-          >
-            <option value="SUBADMINISTRADOR">SUBADMINISTRADOR — Gestión documental y auditoría</option>
-            <option value="ADMINISTRADOR">ADMINISTRADOR — Control total y gestión de usuarios</option>
-          </select>
+            onChange={(val) => setRol(val as RoleName)}
+            options={USER_ROLE_OPTIONS}
+            ariaLabel="Rol Asignado"
+          />
           {mode === 'edit' && isSelf && (
             <p className="mt-1 text-[11px] text-amber-700">
               No puedes cambiar tu propio rol mientras estás autenticado.
@@ -377,12 +380,13 @@ export function UserFormModal({
 
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <input
+                  <Input
                     id="user-password"
                     type={showPassword ? 'text' : 'password'}
                     required={passwordRequired}
                     disabled={isSubmitting}
                     value={password}
+                    hasError={Boolean(mergedFieldErrors.password)}
                     onChange={(e) => {
                       setPassword(e.target.value);
                       setCopiedNotice(false);
@@ -396,12 +400,7 @@ export function UserFormModal({
                     }}
                     placeholder="Mínimo 8 caracteres seguros"
                     autoComplete="new-password"
-                    aria-invalid={Boolean(mergedFieldErrors.password)}
-                    className={`w-full rounded-lg border bg-white pl-3.5 pr-10 py-2 text-xs text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-offset-1 ${
-                      mergedFieldErrors.password
-                        ? 'border-red-400 focus:border-red-500 focus:ring-red-500'
-                        : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600'
-                    }`}
+                    className="pr-10"
                   />
                   <button
                     type="button"

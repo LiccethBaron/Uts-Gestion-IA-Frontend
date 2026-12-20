@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { documentService } from '../../services/documentService';
 import { useFolderDropboxFiles } from '../../hooks/useFolderDropboxFiles';
 import { FolderHierarchySelector } from './FolderHierarchySelector';
+import { SelectDropdown, SelectDropdownOption } from '../ui/SelectDropdown';
+import { Input, Textarea } from '../ui/Input';
 import {
   DocumentFormat,
   DocumentItem,
@@ -36,6 +38,10 @@ type FormField =
 
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024;
 const ALLOWED_FORMATS: readonly DocumentFormat[] = ['pdf', 'docx', 'doc', 'xlsx', 'xls'];
+const EDIT_FORMAT_OPTIONS: ReadonlyArray<SelectDropdownOption> = ALLOWED_FORMATS.map((fmt) => ({
+  value: fmt,
+  label: `.${fmt.toUpperCase()}`,
+}));
 const DOCUMENT_TYPES = [
   'Manual',
   'Procedimiento',
@@ -325,16 +331,16 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
                 Código Documental{' '}
                 <span className="font-normal text-slate-400">(Opcional)</span>
               </label>
-              <input
+              <Input
                 id="edit-codigo"
                 type="text"
                 value={codigoDocumental}
+                hasError={Boolean(fieldErrors.codigoDocumental)}
                 onChange={(e) => {
                   setCodigoDocumental(e.target.value);
                   clearFieldError('codigoDocumental');
                 }}
                 placeholder="Ej. MAN-SGC-005 (opcional si no aplica)"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
               />
               {fieldErrors.codigoDocumental && (
                 <p className="mt-1 text-[11px] text-red-600">{fieldErrors.codigoDocumental}</p>
@@ -348,21 +354,17 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
               >
                 Formato <span className="text-red-600">*</span>
               </label>
-              <select
+              <SelectDropdown
                 id="edit-formato"
                 value={formato}
-                onChange={(e) => {
-                  setFormato(e.target.value as DocumentFormat);
+                onChange={(val) => {
+                  setFormato(val as DocumentFormat);
                   clearFieldError('formato');
                 }}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-              >
-                {ALLOWED_FORMATS.map((fmt) => (
-                  <option key={fmt} value={fmt}>
-                    .{fmt}
-                  </option>
-                ))}
-              </select>
+                options={EDIT_FORMAT_OPTIONS}
+                ariaLabel="Formato"
+                hasError={Boolean(fieldErrors.formato)}
+              />
             </div>
           </div>
 
@@ -374,15 +376,15 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
             >
               Nombre Oficial del Documento <span className="text-red-600">*</span>
             </label>
-            <input
+            <Input
               id="edit-nombre"
               type="text"
               value={nombre}
+              hasError={Boolean(fieldErrors.nombre)}
               onChange={(e) => {
                 setNombre(e.target.value);
                 clearFieldError('nombre');
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
             />
             {fieldErrors.nombre && (
               <p className="mt-1 text-[11px] text-red-600">{fieldErrors.nombre}</p>
@@ -398,32 +400,35 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
               >
                 Tipo Documental <span className="text-red-600">*</span>
               </label>
-              <select
+              <SelectDropdown
                 id="edit-tipo"
                 value={tipoSeleccionado}
-                onChange={(e) => {
-                  setTipoSeleccionado(e.target.value);
+                onChange={(val) => {
+                  setTipoSeleccionado(val);
                   clearFieldError('tipo');
                 }}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-              >
-                {DOCUMENT_TYPES.map((typeOption) => (
-                  <option key={typeOption} value={typeOption}>
-                    {typeOption}
-                  </option>
-                ))}
-                <option value="Otro">Otro...</option>
-              </select>
+                options={[
+                  ...DOCUMENT_TYPES.map((typeOption) => ({
+                    value: typeOption,
+                    label: typeOption,
+                  })),
+                  { value: 'Otro', label: 'Otro...' },
+                ]}
+                ariaLabel="Tipo Documental"
+                hasError={Boolean(fieldErrors.tipo)}
+              />
               {tipoSeleccionado === 'Otro' && (
-                <input
+                <Input
                   type="text"
+                  fieldSize="sm"
                   value={tipoPersonalizado}
+                  hasError={Boolean(fieldErrors.tipo)}
                   onChange={(e) => {
                     setTipoPersonalizado(e.target.value);
                     clearFieldError('tipo');
                   }}
                   placeholder="Especifica el tipo"
-                  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                  className="mt-2"
                 />
               )}
               {fieldErrors.tipo && (
@@ -438,17 +443,17 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
               >
                 Año <span className="text-red-600">*</span>
               </label>
-              <input
+              <Input
                 id="edit-anio"
                 type="number"
                 min={1980}
                 max={2100}
                 value={anio}
+                hasError={Boolean(fieldErrors.anio)}
                 onChange={(e) => {
                   setAnio(e.target.value);
                   clearFieldError('anio');
                 }}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
               />
               {fieldErrors.anio && (
                 <p className="mt-1 text-[11px] text-red-600">{fieldErrors.anio}</p>
@@ -464,15 +469,15 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
             >
               Descripción <span className="text-red-600">*</span>
             </label>
-            <textarea
+            <Textarea
               id="edit-descripcion"
               rows={3}
               value={descripcion}
+              hasError={Boolean(fieldErrors.descripcion)}
               onChange={(e) => {
                 setDescripcion(e.target.value);
                 clearFieldError('descripcion');
               }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
             />
             {fieldErrors.descripcion && (
               <p className="mt-1 text-[11px] text-red-600">{fieldErrors.descripcion}</p>
@@ -651,7 +656,7 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
                           </label>
                         )}
                       </div>
-                      <select
+                      <SelectDropdown
                         key="edit-dropbox-file-select"
                         id="edit-dropbox-file-select"
                         value={
@@ -660,13 +665,49 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
                             : ''
                         }
                         disabled={!effectiveFolderId || isLoadingDropboxFiles}
-                        onChange={(e) => {
-                          const chosenPath = e.target.value;
+                        ariaLabel="Seleccionar archivo existente en Dropbox"
+                        options={[
+                          {
+                            value: '',
+                            label: !effectiveFolderId
+                              ? 'Selecciona una carpeta destino arriba para listar sus archivos'
+                              : isLoadingDropboxFiles
+                                ? 'Consultando archivos en Dropbox...'
+                                : dropboxFiles.length === 0
+                                  ? 'No se encontraron archivos directos en esta carpeta'
+                                  : 'Elige un archivo de la carpeta (opcional)',
+                          },
+                          ...dropboxFiles.map((file): SelectDropdownOption => {
+                            const isCurrent = file.id === document.dropboxFileId;
+                            const isLinkedElsewhere = file.yaVinculado && !isCurrent;
+                            const folderPrefix = selectedFolder
+                              ? `${selectedFolder.rutaCompleta.replace(/\/+$/, '')}/`
+                              : '';
+                            const displayName =
+                              includeSubfolders &&
+                              hasSubfolders &&
+                              folderPrefix &&
+                              file.pathDisplay
+                                .toLowerCase()
+                                .startsWith(folderPrefix.toLowerCase())
+                                ? file.pathDisplay.slice(folderPrefix.length)
+                                : file.name;
+                            return {
+                              value: file.pathDisplay,
+                              label: displayName,
+                              badge: isCurrent
+                                ? 'Actual'
+                                : isLinkedElsewhere
+                                  ? 'Ya vinculado'
+                                  : undefined,
+                              disabled: isLinkedElsewhere,
+                            };
+                          }),
+                        ]}
+                        onChange={(chosenPath) => {
                           setRutaCompleta(chosenPath);
                           clearFieldError('rutaCompleta');
-                          const matched = dropboxFiles.find(
-                            (f) => f.pathDisplay === chosenPath
-                          );
+                          const matched = dropboxFiles.find((f) => f.pathDisplay === chosenPath);
                           if (matched) {
                             const detected = detectFormatFromFilename(matched.name);
                             if (detected) {
@@ -690,48 +731,7 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
                             }
                           }
                         }}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-                      >
-                        <option value="">
-                          {!effectiveFolderId
-                            ? 'Selecciona una carpeta destino arriba para listar sus archivos'
-                            : isLoadingDropboxFiles
-                              ? 'Consultando archivos en Dropbox...'
-                              : dropboxFiles.length === 0
-                                ? 'No se encontraron archivos directos en esta carpeta'
-                                : 'Elige un archivo de la carpeta (opcional)'}
-                        </option>
-                        {dropboxFiles.map((file) => {
-                          const isCurrent = file.id === document.dropboxFileId;
-                          const isLinkedElsewhere = file.yaVinculado && !isCurrent;
-                          const folderPrefix = selectedFolder
-                            ? `${selectedFolder.rutaCompleta.replace(/\/+$/, '')}/`
-                            : '';
-                          const displayName =
-                            includeSubfolders &&
-                            hasSubfolders &&
-                            folderPrefix &&
-                            file.pathDisplay
-                              .toLowerCase()
-                              .startsWith(folderPrefix.toLowerCase())
-                              ? file.pathDisplay.slice(folderPrefix.length)
-                              : file.name;
-                          return (
-                            <option
-                              key={file.id}
-                              value={file.pathDisplay}
-                              disabled={isLinkedElsewhere}
-                            >
-                              {displayName}
-                              {isCurrent
-                                ? ' (Actual)'
-                                : isLinkedElsewhere
-                                  ? ' (Ya vinculado)'
-                                  : ''}
-                            </option>
-                          );
-                        })}
-                      </select>
+                      />
                       {dropboxFilesError && (
                         <p className="mt-1 text-[11px] text-amber-700">{dropboxFilesError}</p>
                       )}
@@ -745,17 +745,18 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
                         Nueva ruta o nombre del archivo en Dropbox{' '}
                         <span className="text-red-600">*</span>
                       </label>
-                      <input
+                      <Input
                         key="edit-ruta"
                         id="edit-ruta"
                         type="text"
                         value={rutaCompleta}
+                        hasError={Boolean(fieldErrors.rutaCompleta)}
                         onChange={(e) => {
                           setRutaCompleta(e.target.value);
                           clearFieldError('rutaCompleta');
                         }}
                         placeholder="/BASE_DOCUMENTAL/Carpeta/Nuevo.pdf o Nuevo.pdf"
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-mono focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                        className="font-mono"
                       />
                       <p className="mt-1 text-[11px] text-slate-500">
                         El backend resolverá automáticamente el nuevo identificador en Dropbox y

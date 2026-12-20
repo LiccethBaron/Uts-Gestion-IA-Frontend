@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { FolderItem } from '../../types/document.types';
+import { SelectDropdown, SelectDropdownOption } from '../ui/SelectDropdown';
+import { Input } from '../ui/Input';
 
 interface FolderHierarchySelectorProps {
   idPrefix: string;
@@ -13,6 +15,10 @@ interface FolderHierarchySelectorProps {
   required?: boolean;
   emptyLabel?: string;
   allowRootSelection?: boolean;
+  allowClear?: boolean;
+  columns?: 1 | 2 | 3 | 4;
+  compact?: boolean;
+  footerSlot?: React.ReactNode;
   excludedFolderIds?: ReadonlySet<string>;
   error?: string;
   onRefresh?: () => void;
@@ -54,12 +60,25 @@ export const FolderHierarchySelector: React.FC<FolderHierarchySelectorProps> = (
   required = false,
   emptyLabel = 'Selecciona una carpeta principal',
   allowRootSelection = false,
+  allowClear = false,
+  columns = 2,
+  compact = false,
+  footerSlot,
   excludedFolderIds,
   error,
   onRefresh,
   isRefreshing = false,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+
+  const gridColumnsClass =
+    columns === 4
+      ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+      : columns === 3
+        ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+        : columns === 1
+          ? 'grid-cols-1'
+          : 'grid-cols-1 sm:grid-cols-2';
 
   const {
     folderById,
@@ -175,7 +194,11 @@ export const FolderHierarchySelector: React.FC<FolderHierarchySelectorProps> = (
   const visibleMatches = matchingFolders.slice(0, 25);
 
   return (
-    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+    <div
+      className={`${
+        compact ? 'space-y-2.5 p-2.5' : 'space-y-3 p-3.5'
+      } rounded-xl border border-slate-200 bg-slate-50/70`}
+    >
       {/* Encabezado y botón de recarga */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
@@ -185,51 +208,66 @@ export const FolderHierarchySelector: React.FC<FolderHierarchySelectorProps> = (
           {label} {required && <span className="text-red-600">*</span>}
         </label>
 
-        {onRefresh && (
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isLoading || isRefreshing}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition"
-          >
-            <svg
-              className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+        <div className="flex items-center gap-2">
+          {allowClear && value && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange('');
+                setSearchTerm('');
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-              />
-            </svg>
-            <span>{isRefreshing ? 'Actualizando...' : 'Actualizar carpetas'}</span>
-          </button>
-        )}
+              <span>Quitar carpeta</span>
+            </button>
+          )}
+
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isLoading || isRefreshing}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition"
+            >
+              <svg
+                className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+              <span>{isRefreshing ? 'Actualizando...' : 'Actualizar carpetas'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Buscador rápido de carpetas hijas */}
       <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
-        </div>
-        <input
+        <Input
           id={`${idPrefix}-folder-search`}
           type="search"
+          fieldSize="sm"
           value={searchTerm}
           disabled={isLoading}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Buscar carpeta o subcarpeta por nombre o ruta..."
-          className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 disabled:bg-slate-100 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+          leadingIcon={
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+          }
         />
 
         {normalizedQuery && (
@@ -282,9 +320,30 @@ export const FolderHierarchySelector: React.FC<FolderHierarchySelectorProps> = (
       </div>
 
       {/* Selectores jerárquicos en cascada */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className={`grid ${gridColumnsClass} gap-2.5`}>
         {cascadeLevels.map((lvl) => {
           const selectId = `${idPrefix}-folder-level-${lvl.level}`;
+          const emptyOptionLabel = isLoading
+            ? 'Cargando carpetas...'
+            : lvl.parentFolder
+              ? `Usar «${lvl.parentFolder.nombre}» directamente`
+              : emptyLabel;
+
+          const levelOptions: SelectDropdownOption[] = [
+            { value: '', label: emptyOptionLabel },
+            ...lvl.options.map((folder) => {
+              const childCount = getChildCount(folder);
+              return {
+                value: folder.id,
+                label: folder.nombre,
+                badge:
+                  childCount > 0
+                    ? `${childCount} ${childCount === 1 ? 'subcarpeta' : 'subcarpetas'}`
+                    : undefined,
+              };
+            }),
+          ];
+
           return (
             <div key={lvl.level}>
               <label
@@ -293,12 +352,25 @@ export const FolderHierarchySelector: React.FC<FolderHierarchySelectorProps> = (
               >
                 {lvl.label}
               </label>
-              <select
+              <SelectDropdown
                 id={selectId}
                 value={lvl.selectedValue}
                 disabled={isLoading}
-                onChange={(e) => {
-                  const chosenId = e.target.value;
+                options={levelOptions}
+                placeholder={emptyOptionLabel}
+                ariaLabel={lvl.label}
+                hasError={Boolean(error && lvl.level === 1)}
+                leadingIcon={
+                  <svg className="h-3.5 w-3.5 text-[#006837]/80" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                    />
+                  </svg>
+                }
+                onChange={(chosenId) => {
                   if (chosenId) {
                     onChange(chosenId);
                   } else if (lvl.parentFolder) {
@@ -309,25 +381,7 @@ export const FolderHierarchySelector: React.FC<FolderHierarchySelectorProps> = (
                     onChange('');
                   }
                 }}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 disabled:bg-slate-100 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-              >
-                <option value="">
-                  {isLoading
-                    ? 'Cargando carpetas...'
-                    : lvl.parentFolder
-                      ? `Usar «${lvl.parentFolder.nombre}» directamente`
-                      : emptyLabel}
-                </option>
-                {lvl.options.map((folder) => {
-                  const childCount = getChildCount(folder);
-                  return (
-                    <option key={folder.id} value={folder.id}>
-                      {folder.nombre}
-                      {childCount > 0 ? ` (${childCount} subcarpetas)` : ''}
-                    </option>
-                  );
-                })}
-              </select>
+              />
             </div>
           );
         })}
@@ -336,14 +390,20 @@ export const FolderHierarchySelector: React.FC<FolderHierarchySelectorProps> = (
       {/* Indicador de carpeta seleccionada */}
       {selectedFolder && folderById.has(selectedFolder.id) && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-[11px]">
-          <span className="text-emerald-900 font-mono truncate">
-            <strong>Ruta seleccionada:</strong> {selectedFolder.rutaCompleta}
+          <span
+            className="text-emerald-900 font-mono break-all leading-snug"
+            title={selectedFolder.rutaCompleta}
+          >
+            <strong>Ruta:</strong> {formatRelativePath(selectedFolder.rutaCompleta, containerRoot?.rutaCompleta)}
           </span>
-          {getChildCount(selectedFolder) > 0 && (
-            <span className="text-emerald-700 font-medium shrink-0">
-              Tiene {getChildCount(selectedFolder)} subcarpeta(s)
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {getChildCount(selectedFolder) > 0 && (
+              <span className="text-emerald-700 font-medium">
+                {getChildCount(selectedFolder)} subcarpeta(s)
+              </span>
+            )}
+            {footerSlot}
+          </div>
         </div>
       )}
 

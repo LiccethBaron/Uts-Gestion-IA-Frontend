@@ -3,6 +3,7 @@
 import React from 'react';
 import { FolderItem } from '../../types/document.types';
 import { FolderTreeNode } from '../../utils/folderTree';
+import { Input } from '../ui/Input';
 
 interface FolderTreeProps {
   nodes: FolderTreeNode[];
@@ -188,8 +189,14 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
       </div>
 
       {/* Buscador rápido de carpetas */}
-      <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-[#878787]">
+      <Input
+        type="search"
+        fieldSize="sm"
+        aria-label="Buscar carpeta o subcarpeta"
+        value={searchQuery}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder="Buscar carpeta o subcarpeta..."
+        leadingIcon={
           <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
@@ -198,16 +205,8 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
             />
           </svg>
-        </div>
-        <input
-          type="search"
-          aria-label="Buscar carpeta o subcarpeta"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar carpeta o subcarpeta..."
-          className="w-full rounded-lg border border-[#D4DACF] bg-[#FAFBF8] py-1.5 pl-8 pr-3 text-xs text-[#121513] placeholder:text-[#878787] focus:border-[#006837] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#006837]/15"
-        />
-      </div>
+        }
+      />
 
       {/* Carpeta raíz institucional */}
       {rootContainer && !searchQuery.trim() && (

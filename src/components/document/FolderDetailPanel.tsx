@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { FolderItem } from '../../types/document.types';
 import { FolderTreeNode } from '../../utils/folderTree';
 
@@ -106,17 +105,11 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
         <h2 className="mt-2 text-xl font-extrabold text-[#121513]">
           {selectedNode.folder.nombre}
         </h2>
-        <p className="mt-1 text-xs text-slate-500 font-mono break-all">
-          Ruta canónica: {selectedNode.folder.rutaCompleta}
-        </p>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2 text-[11px]">
             <span className="inline-flex items-center rounded-md border border-[#E2E7DC] bg-[#FAFBF8] px-2.5 py-1 font-semibold text-slate-700">
               {selectedNode.children.length} subcarpeta(s) directa(s)
-            </span>
-            <span className="inline-flex items-center rounded-md border border-[#D2DF72] bg-[#F4F8D3] px-2.5 py-1 font-semibold text-[#006837]">
-              {selectedNode.aggregateDocumentCount} documento(s) indexado(s)
             </span>
           </div>
 
@@ -181,7 +174,7 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
       </div>
 
       {/* Subcarpetas hijas directas */}
-      <div className="border-t border-[#ECEFE8] pt-5">
+      <div className="border-t border-[#ECEFE8] pt-2">
         <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#878787] mb-3">
           Subcarpetas dentro de este directorio
         </h3>
@@ -248,19 +241,6 @@ export const FolderDetailPanel: React.FC<FolderDetailPanelProps> = ({
             ))}
           </div>
         )}
-      </div>
-
-      {/* Acción hacia el buscador semántico filtrado */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECEFE8] pt-4">
-        <p className="text-xs text-slate-500">
-          Para consultar documentos específicos dentro de este directorio con asistencia de IA:
-        </p>
-        <Link
-          href={`/search?carpetaId=${selectedNode.folder.id}`}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#B2C622] bg-[#C3D730] px-4 py-2 text-xs font-bold text-[#121513] shadow-xs hover:bg-[#B2C622] transition"
-        >
-          <span>Buscar en esta carpeta</span>
-        </Link>
       </div>
     </div>
   );

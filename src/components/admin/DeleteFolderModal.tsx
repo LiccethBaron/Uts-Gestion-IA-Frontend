@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { documentService } from '../../services/documentService';
 import { FolderItem } from '../../types/document.types';
 import { FolderTreeNode } from '../../utils/folderTree';
+import { Input } from '../ui/Input';
 
 interface DeleteFolderModalProps {
   node: FolderTreeNode;
@@ -163,15 +164,15 @@ export const DeleteFolderModal: React.FC<DeleteFolderModalProps> = ({
                 Para confirmar la eliminación en cascada, escribe el nombre exacto de la
                 carpeta: <span className="font-mono text-red-700">{node.folder.nombre}</span>
               </label>
-              <input
+              <Input
                 id="delete-folder-confirm-name"
                 type="text"
                 autoFocus
+                state="error"
                 value={confirmName}
                 disabled={isSubmitting}
                 onChange={(e) => setConfirmName(e.target.value)}
                 placeholder={node.folder.nombre}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-red-600 focus:outline-none focus:ring-1 focus:ring-red-600 disabled:bg-slate-100"
               />
             </div>
           )}

@@ -50,8 +50,8 @@ export function AdminDashboardClient() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121513] tracking-tight">
-                  Panel Principal
+                <h1 className="text-3xl sm:text-2xl font-extrabold text-[#121513] tracking-tight">
+                  Panel principal
                 </h1>
                 {isInitialLoading ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">

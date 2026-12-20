@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import './globals.css';
 import { PublicHeader } from '../components/layout/PublicHeader';
 import { PublicFooter } from '../components/layout/PublicFooter';
+import { ToastProvider } from '../components/ui/ToastProvider';
 
 export const metadata: Metadata = {
   title: 'Base Documental | UTS',
@@ -21,16 +22,18 @@ export default function RootLayout({
         className="min-h-full flex flex-col bg-[#F6F8F3] text-[#121513]"
         suppressHydrationWarning
       >
-        <Suspense fallback={null}>
-          <PublicHeader />
-        </Suspense>
+        <ToastProvider>
+          <Suspense fallback={null}>
+            <PublicHeader />
+          </Suspense>
 
-        {/* Contenido principal */}
-        <div className="flex-1 flex flex-col">{children}</div>
+          {/* Contenido principal */}
+          <div className="flex-1 flex flex-col">{children}</div>
 
-        <Suspense fallback={null}>
-          <PublicFooter />
-        </Suspense>
+          <Suspense fallback={null}>
+            <PublicFooter />
+          </Suspense>
+        </ToastProvider>
       </body>
     </html>
   );

@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useUsers } from '../../hooks/useUsers';
+import { useToast } from '../../hooks/useToast';
 import { formatLocalizedDate } from '../../utils/formatters';
 import { getInitials } from '../../utils/passwordValidator';
 import { UsersTableSkeleton } from './UsersTableSkeleton';
 import { UserFormModal } from './UserFormModal';
 import { ConfirmUserStatusModal } from './ConfirmUserStatusModal';
 import { DeleteUserModal } from './DeleteUserModal';
+import { SelectDropdown, SelectDropdownOption } from '../ui/SelectDropdown';
+import { Input } from '../ui/Input';
 import type { RoleName } from '../../types/auth.types';
 import type {
   AdminUserItem,
@@ -22,6 +25,18 @@ interface FormModalState {
   mode: 'create' | 'edit';
   user: AdminUserItem | null;
 }
+
+const USER_ROLE_FILTER_OPTIONS: ReadonlyArray<SelectDropdownOption> = [
+  { value: '', label: 'Todos los roles' },
+  { value: 'ADMINISTRADOR', label: 'ADMINISTRADOR' },
+  { value: 'SUBADMINISTRADOR', label: 'SUBADMINISTRADOR' },
+];
+
+const USER_STATUS_FILTER_OPTIONS: ReadonlyArray<SelectDropdownOption> = [
+  { value: 'all', label: 'Todos los estados' },
+  { value: 'true', label: 'Solo activos' },
+  { value: 'false', label: 'Solo inactivos' },
+];
 
 export function AdminUsersClient() {
   const { user: currentUser, isHydrated, isAdmin } = useAuth();
@@ -59,6 +74,13 @@ export function AdminUsersClient() {
   });
   const [statusTarget, setStatusTarget] = useState<AdminUserItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminUserItem | null>(null);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (!feedbackBanner) return;
+    toast.success(feedbackBanner);
+    dismissFeedbackBanner();
+  }, [feedbackBanner, dismissFeedbackBanner, toast]);
 
   if (isHydrated && currentUser && !isAdmin) {
     return (
@@ -172,25 +194,6 @@ export function AdminUsersClient() {
         </div>
       </div>
 
-      {/* Banner de retroalimentación tras mutaciones */}
-      {feedbackBanner && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-center justify-between gap-3 rounded-xl border border-[#D2DF72] bg-[#F4F8D3] px-4 py-3 text-xs text-[#121513]"
-        >
-          <span className="font-medium">{feedbackBanner}</span>
-          <button
-            type="button"
-            onClick={dismissFeedbackBanner}
-            aria-label="Cerrar notificación"
-            className="text-[#006837] hover:text-[#121513] font-bold px-1.5 py-0.5 rounded focus:outline-none focus:ring-2 focus:ring-[#006837]"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
       {/* Tarjetas KPI de resumen */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-[#E2E7DC] bg-white p-4 shadow-xs">
@@ -235,56 +238,47 @@ export function AdminUsersClient() {
       {/* Barra de búsqueda y filtros */}
       <div className="rounded-xl border border-[#E2E7DC] bg-white p-4 shadow-xs">
         <div className="flex flex-col md:flex-row gap-3">
-          <div className="relative flex-1">
+          <div className="flex-1">
             <label htmlFor="users-search" className="sr-only">
               Buscar por nombre o correo electrónico
             </label>
-            <svg
-              className="w-4 h-4 text-[#878787] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-            <input
+            <Input
               id="users-search"
               type="search"
               value={filters.search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nombre completo o correo institucional..."
-              className="w-full rounded-lg border border-[#D4DACF] pl-9 pr-3 py-2 text-xs text-[#121513] placeholder:text-[#878787] focus:border-[#006837] focus:outline-none focus:ring-2 focus:ring-[#006837]/20"
+              leadingIcon={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              }
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <select
-              aria-label="Filtrar por rol"
-              value={filters.rol}
-              onChange={(e) => setRoleFilter(e.target.value as RoleName | '')}
-              className="rounded-lg border border-[#D4DACF] bg-white px-3 py-2 text-xs text-slate-700 focus:border-[#006837] focus:outline-none focus:ring-2 focus:ring-[#006837]/20"
-            >
-              <option value="">Todos los roles</option>
-              <option value="ADMINISTRADOR">ADMINISTRADOR</option>
-              <option value="SUBADMINISTRADOR">SUBADMINISTRADOR</option>
-            </select>
+            <div className="min-w-[175px]">
+              <SelectDropdown
+                ariaLabel="Filtrar por rol"
+                value={filters.rol}
+                onChange={(val) => setRoleFilter(val as RoleName | '')}
+                options={USER_ROLE_FILTER_OPTIONS}
+              />
+            </div>
 
-            <select
-              aria-label="Filtrar por estado"
-              value={filters.estadoActivo}
-              onChange={(e) => setStatusFilter(e.target.value as UserStatusFilter)}
-              className="rounded-lg border border-[#D4DACF] bg-white px-3 py-2 text-xs text-slate-700 focus:border-[#006837] focus:outline-none focus:ring-2 focus:ring-[#006837]/20"
-            >
-              <option value="all">Todos los estados</option>
-              <option value="true">Solo activos</option>
-              <option value="false">Solo inactivos</option>
-            </select>
+            <div className="min-w-[165px]">
+              <SelectDropdown
+                ariaLabel="Filtrar por estado"
+                value={filters.estadoActivo}
+                onChange={(val) => setStatusFilter(val as UserStatusFilter)}
+                options={USER_STATUS_FILTER_OPTIONS}
+              />
+            </div>
 
             {hasActiveFilters && (
               <button
@@ -353,7 +347,7 @@ export function AdminUsersClient() {
         <div className="rounded-2xl border border-[#E2E7DC] bg-white shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600">
-              <thead className="border-b border-[#E2E7DC] bg-[#F6F8F3] text-[#121513] font-semibold">
+              <thead className="border-b border-[#E2E7DC] bg-[#ECEFE8] text-[#121513] font-semibold">
                 <tr>
                   <th className="py-3 px-4">Usuario</th>
                   <th className="py-3 px-4">Correo Electrónico</th>

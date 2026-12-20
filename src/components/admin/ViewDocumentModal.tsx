@@ -8,6 +8,7 @@ import {
   getExtractionStatusMeta,
   getFormatBadgeClasses,
 } from '../../utils/formatters';
+import { CopyablePath } from '../ui/CopyablePath';
 
 interface ViewDocumentModalProps {
   documentId: string;
@@ -638,9 +639,13 @@ export const ViewDocumentModal: React.FC<ViewDocumentModalProps> = ({
                   <span className="text-[11px] font-medium text-slate-500">
                     Ruta Canónica en Dropbox
                   </span>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-800 break-all">
-                    {resolvedDoc.rutaCompleta}
-                  </p>
+                  <div className="mt-0.5">
+                    <CopyablePath
+                      path={resolvedDoc.rutaCompleta}
+                      wrap={true}
+                      className="font-mono text-[11px] text-slate-800"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">

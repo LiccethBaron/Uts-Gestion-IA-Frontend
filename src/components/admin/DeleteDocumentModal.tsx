@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { documentService } from '../../services/documentService';
 import { DeleteDocumentResult, DocumentItem } from '../../types/document.types';
 import { getFormatBadgeClasses } from '../../utils/formatters';
+import { Input } from '../ui/Input';
 
 interface DeleteDocumentModalProps {
   document: DocumentItem;
@@ -209,16 +210,16 @@ export const DeleteDocumentModal: React.FC<DeleteDocumentModalProps> = ({
               {hasDocumentCode ? 'el código documental exacto' : 'el nombre exacto del documento'}:{' '}
               <span className="font-mono text-red-700 break-all">{expectedConfirmation}</span>
             </label>
-            <input
+            <Input
               id="delete-document-confirm-input"
               type="text"
               autoFocus
               autoComplete="off"
+              state="error"
               value={confirmInput}
               disabled={isSubmitting}
               onChange={(e) => setConfirmInput(e.target.value)}
               placeholder={expectedConfirmation}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-red-600 focus:outline-none focus:ring-1 focus:ring-red-600 disabled:bg-slate-100"
             />
           </div>
 

@@ -9,6 +9,7 @@ import {
   getSimilarityLevel,
 } from '../../utils/formatters';
 import { env } from '../../config/env';
+import { CopyablePath } from '../ui/CopyablePath';
 
 interface SearchResultCardProps {
   document: DocumentItem;
@@ -195,9 +196,11 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = ({
               <strong className="text-slate-700">Tipo:</strong> {document.tipo}
             </span>
           )}
-          <span className="truncate max-w-xs" title={document.rutaCompleta}>
-            <strong className="text-slate-700">Ruta:</strong> {document.rutaCompleta}
-          </span>
+          <CopyablePath
+            path={document.rutaCompleta}
+            labelPrefix="Ruta:"
+            className="max-w-xs text-xs text-slate-500"
+          />
         </div>
 
         {/* Acciones seguras (RNF-03 Dropbox Read-Only) */}
